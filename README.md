@@ -1,16 +1,26 @@
-# Blood Wolf : la Terreur des Fermes (2D peinte)
+# Blood Wolf : la Terreur des Fermes
 
-Jeu vu de côté dans le style des illustrations Gemini : décors et animaux peints, nuit, pleine lune.
-Le loup traverse la vallée de gauche à droite : tanière → ferme → pâturages → forêt profonde → montagnes.
+Jeu de survie 3D en monde ouvert (Three.js), jouable dans le navigateur sur ordinateur et téléphone.
+Tu incarnes un loup gris sauvage qui chasse les animaux des fermes et des forêts pour survivre et devenir le prédateur dominant de la vallée.
 
-- Chasse : poules, coq, moutons, vaches (après la mission 3).
-- Combats : sangliers (charge), loups errants, ours (se dresse puis frappe), alpha noir au sommet.
-- Attaques annoncées par une lueur rouge, esquive, morsures en combo, bond à la gorge, attaque féroce et mise à mort au ralenti, sang stylisé.
-- Faim, santé, endurance, puissance ; niveaux, compétences à la tanière, 8 missions, sauvegarde.
-- Commandes PC (Q/D, Maj, C, Espace, clic, V, R, G, H, X, E) et tactiles (téléphone, de préférence à l'horizontale).
+## Contenu
+- **5 zones reliées par des chemins** : forêt sombre (tanière), ferme (poulailler, granges, mare, enclos), pâturages (bergerie, troupeaux), grand élevage (vaches, silos), montagnes enneigées (loups rivaux, alpha noir, ours).
+- **13 espèces** : poule, coq, canard, lapin, agneau, mouton, bélier, chèvre, cheval, vache, veau, cerf, sanglier — chacune avec sa vitesse, sa peur, sa défense (charge, ruade, coups de bec) et son refuge (poulailler, bergerie, mare).
+- **Chiens de berger et de garde, fermiers** qui patrouillent, sonnent l'alerte et attaquent avec torche ou fourche ; la défense se renforce quand tu chasses dans une zone.
+- **Duels en direct** : caméra de côté qui cadre le loup et son adversaire, verrouillage automatique, bond à la gorge, ours dressé qui frappe des deux pattes, buée et neige projetée.
+- **Combats contre les animaux sauvages** : ours (se dresse avant de frapper), lynx (bondit depuis les fourrés), loups errants, loups rivaux et alpha noir, sangliers et cerfs qui se défendent. Attaques annoncées (lueur rouge) à esquiver, barre de vie de l'adversaire, arrêt sur image à l'impact, mise à mort au ralenti, sang stylisé. Les prédateurs chassent aussi les autres animaux.
+- **Loup** : esquive (V / clic droit), marche, course, sprint, discrétion (accroupi, caché dans les hautes herbes), saut, bond sur la proie, morsures en combo, attaque féroce, grognement, hurlement à la lune, manger, dormir, se relever.
+- **4 jauges** : santé, faim, endurance, puissance. Expérience, niveaux et 6 compétences.
+- **10 missions** + 3 défis quotidiens, territoires à conquérir, tanière à agrandir, meute à recruter.
+- **Jour/nuit** (lever, journée, coucher, nuit, pleine lune) et **météo** (pluie, orage, brouillard).
+- Sang stylisé (gouttes et traces temporaires), sans mutilation.
+- 3 niveaux de qualité graphique (Bas / Moyen / Élevé).
 
-## Images
-Les animaux et décors sont des images dans `img/` listées dans `img/liste.json`. Les images actuelles sont provisoires (détourées des GIF et images fournies).
-Noms reconnus : `loup_repos, loup_course1, loup_course2, loup_bond, loup_morsure, loup_grogne, loup_hurle, loup_blesse, loup_couche, ours_repos, ours_marche, ours_debout, ours_frappe, ours_vaincu, sanglier_repos, sanglier_charge, sanglier_vaincu, mouton_repos, mouton_course, mouton_vaincu, poule_repos, poule_course, coq_repos, vache_repos, loup_rival, fond_ciel, fond_montagnes, fond_foret, fond_ferme, fond_champs, sol_neige, sol_herbe` (PNG, personnages tournés vers la droite, fond transparent).
+## Structure
+- `index.html` — interface, menus, commandes tactiles
+- `js/core.js` outils et état · `js/world.js` monde, ciel, météo · `js/models.js` loup et animaux · `js/ai.js` comportements · `js/player.js` loup du joueur et caméra · `js/game.js` progression, missions, sauvegarde · `js/fx.js` effets et sons · `js/main.js` démarrage et boucle
+- `tex/` textures (Gemini) · `models/` modèles .glb facultatifs (voir `models/LISEZMOI.md`)
 
-L'ancienne version 3D est conservée dans le dossier `3d/`.
+Aucune étape de compilation : la page se sert telle quelle (Vercel, GitHub Pages…).
+
+Une version 2D peinte (vue de côté) est conservée dans le dossier `2d/`.
