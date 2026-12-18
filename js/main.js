@@ -22,7 +22,7 @@ addEventListener('resize',()=>{S.camera.aspect=innerWidth/innerHeight;S.camera.u
 const inp={mx:0,mz:0,sprint:false,walk:false,stealth:false,act:new Set()};S.input=inp;const keys=new Set();let sprintT=false;
 const ACT={Space:'jump',KeyF:'bite',KeyH:'howl',KeyR:'feroce',KeyG:'growl',KeyX:'sleep',KeyV:'dodge'};
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
-  if(S.state==='play'){if(ACT[e.code])inp.act.add(ACT[e.code]);if(e.code==='KeyC'||e.code==='ControlLeft')toggleStealth();if(e.code==='KeyE')useKey();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
+  if(S.state==='play'){if(ACT[e.code])inp.act.add(ACT[e.code]);if(e.code==='KeyC'||e.code==='ControlLeft')toggleStealth();if(e.code==='KeyE')useKey();if(e.code==='KeyL'){S.lockOff=!S.lockOff;toast(S.lockOff?'Verrouillage de l\'adversaire désactivé (L)':'Verrouillage de l\'adversaire activé (L)')}if(e.code==='Escape'||e.code==='KeyP')pause(true)}
   else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);else if(S.state==='den'&&(e.code==='Escape'||e.code==='KeyE'))closeDen()});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
 function toggleStealth(){inp.stealth=!inp.stealth;$('bStealth').classList.toggle('on',inp.stealth);if(inp.stealth){sprintT=false;$('bSprint').classList.remove('on')}}

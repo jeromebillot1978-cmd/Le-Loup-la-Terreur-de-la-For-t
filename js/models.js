@@ -1,7 +1,7 @@
 // Modèles : loup détaillé (fourrure texturée + poils en couches), animaux sculptés et animés, oiseaux, fermiers.
 // Tout modèle .glb déposé dans models/ remplace automatiquement la version sculptée (voir models/LISEZMOI.md).
 import {THREE,S,V,clamp,lerp,damp,rnd,R,RR} from './core.js';
-import {T,vc} from './world.js';
+import {T,vc,H} from './world.js';
 import {glowTex} from './fx.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -27,12 +27,22 @@ export async function loadModels(onStep){let cfg={};try{const r=await fetch('mod
   const L=new GLTFLoader();let done=0;
   await Promise.all(list.map(k=>new Promise(res=>L.load(`models/${k}.glb`,g=>{try{prep(k,g,{...MODEL_DEF[k],...(cfg[k]||{})})}catch(e){console.warn(k,e)}onStep&&onStep(++done,list.length);res()},undefined,()=>{onStep&&onStep(++done,list.length);res()}))))}
 function prep(k,g,def){const o=g.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false}});const b=new THREE.Box3().setFromObject(o),sz=b.getSize(V());o.scale.multiplyScalar(def.h/(sz.y||1));o.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(V());o.position.x-=c.x;o.position.z-=c.z;o.position.y-=b2.min.y;const w=new THREE.Group();w.add(o);MODELS[k]={w,clips:g.animations||[],yaw:(def.yaw||0)*Math.PI/180}}
-const CLIPS={idle:['idle','stand','breath','look','survey'],walk:['walk'],run:['run','gallop','sprint','trot'],attack:['attack','bite'],eat:['eat','graze','peck'],jump:['jump','leap','pounce'],howl:['howl'],sleep:['sleep','lie','rest'],sit:['sit'],die:['death','die','dead']};
+// Noms d'animations reconnus (insensible à la casse). Ordre de repli géré par FALLBACK.
+const CLIPS={idle:['idle','stand','breath','look','survey'],stalk:['stalk','sneak','crouch','creep'],walk:['walk'],trot:['trot','canter'],gallop:['gallop','run','sprint'],
+  windup:['windup','prepare','anticip','charge_up','growl','snarl'],bite:['bite','attack'],lunge:['lunge','pounce','leap','jump'],hit:['hit','hurt','damage'],stagger:['stagger','stun','knock'],
+  death:['death','die','dead'],eat:['eat','graze','peck'],howl:['howl'],sleep:['sleep','lie','rest'],sit:['sit']};
+const FALLBACK={stalk:['walk'],trot:['walk','gallop'],gallop:['trot','walk'],windup:['idle'],bite:['lunge','idle'],lunge:['bite','gallop'],hit:['stagger','idle'],stagger:['hit','idle'],death:['sleep','idle'],eat:['idle'],howl:['sit','idle'],sleep:['idle'],sit:['idle'],walk:['trot','idle']};
+const REF={walk:3.5,stalk:2.5,trot:7,gallop:13};
 function inst(k){const M=MODELS[k];if(!M)return null;const root=new THREE.Group(),o=SkeletonUtils.clone(M.w);o.rotation.y=M.yaw;root.add(o);const mixer=new THREE.AnimationMixer(o),acts={};
   for(const[n,ws]of Object.entries(CLIPS)){const c=M.clips.find(c=>ws.some(w=>c.name.toLowerCase().includes(w)));if(c)acts[n]=mixer.clipAction(c)}if(!acts.idle&&M.clips[0])acts.idle=mixer.clipAction(M.clips[0]);const A={root,mixer,acts,cur:null};MIX.push(A);return A}
-function playA(A,n,rate=1){const a=A.acts[n]||(n==='run'&&A.acts.walk)||A.acts.idle;if(!a)return;a.timeScale=rate;if(A.cur===a)return;a.reset().fadeIn(.2).play();if(A.cur)A.cur.fadeOut(.2);A.cur=a}
+function pickA(A,n){if(A.acts[n])return A.acts[n];for(const f of FALLBACK[n]||[])if(A.acts[f])return A.acts[f];return A.acts.idle}
+function playA(A,n,rate=1,once=false){const a=pickA(A,n);if(!a)return;a.timeScale=rate;if(A.cur===a)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=once;a.enabled=true;a.setEffectiveWeight(1);a.play();if(A.cur)A.cur.crossFadeTo(a,.25,false);A.cur=a}
+// état de jeu -> clip
+function glbState(spd,o){if(o.down)return'death';if(o.stagger)return'stagger';if(o.hit)return'hit';const m=o.mode;if(m==='bite'||o.bite)return'bite';if(m==='pounce')return'lunge';if(m==='air'||o.air)return'lunge';if(m==='growl'||o.charge)return'windup';if(m==='eat'||o.eat||o.graze)return'eat';if(m==='howl')return'howl';if(m==='sleep')return'sleep';if(m==='crouch')return spd>.4?'stalk':'idle';return spd<.4?'idle':spd<5?'walk':spd<10?'trot':'gallop'}
 export function updMixers(dt){for(const A of MIX)if(A.root.visible&&A.root.parent)A.mixer.update(dt)}
-function glbVisual(k,scale=1){const A=inst(k);if(!A)return null;A.root.scale.setScalar(scale);return{root:A.root,glb:true,anim(dt,spd,o){if(o.down){A.root.rotation.z=damp(A.root.rotation.z,1.45,6,dt);playA(A,A.acts.die?'die':'idle');return}A.root.rotation.z=0;const n=o.mode&&A.acts[o.mode]?o.mode:o.eat?'eat':o.bite?'attack':o.air?'jump':spd>7?'run':spd>.4?'walk':'idle';playA(A,n,n==='walk'?clamp(spd/4,.5,1.7):n==='run'?clamp(spd/11,.7,1.6):1)}}}
+function glbVisual(k,scale=1){const A=inst(k);if(!A)return null;A.root.scale.setScalar(scale);const mats=[];A.root.traverse(c=>{if(c.isMesh&&c.material&&c.material.emissive){c.material=c.material.clone();mats.push(c.material)}});
+  return{root:A.root,glb:true,flashT:0,anim(dt,spd,o){const n=glbState(spd,o);if(n==='death'&&!A.acts.death)A.root.rotation.z=damp(A.root.rotation.z,1.45,6,dt);else A.root.rotation.z=0;
+    const ref=REF[n];playA(A,n,ref?clamp(spd/ref,.55,1.8):1,n==='death'||n==='lunge'||n==='hit');this.flashT-=dt;const f=Math.max(0,this.flashT)*2.3;for(const m of mats)m.emissive.setRGB(f*.35,0,0)}}}
 
 /* ---------- le loup ---------- */
 const furTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);const r=Math.random;for(let i=0;i<5200;i++){const v=Math.floor(90+r()*165);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.floor(r()*128),Math.floor(r()*128),1,1+Math.floor(r()*2))}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,10);return t})();
@@ -50,9 +60,9 @@ function shell(g,d){const s=g.clone(),p=s.attributes.position,nm=s.attributes.no
 function fur(parent,g,S_,thick,tintHex,x=0,y=0,z=0){const grp=new THREE.Group();grp.position.set(x,y,z);const m=new THREE.Mesh(g,furMat(0,S_,tintHex));m.castShadow=true;grp.add(m);for(let i=1;i<=S_;i++)grp.add(new THREE.Mesh(shell(g,thick*i/S_),furMat(i,S_,tintHex)));parent.add(grp);return grp}
 const BODY=[[0,1,1],[.35,.85,.95],[.6,.15,.8],[1,0,.5]];
 export function buildWolf(tintHex='#ffffff',SH=S.Q?S.Q.fur:4){
-  const root=new THREE.Group(),body=new THREE.Group();root.add(body);const Tk=.07;
-  fur(body,furGrad(ell(.32,.36,.9),BODY),SH,Tk*1.2,tintHex,0,1.24,-.08);
-  fur(body,furGrad(ell(.42,.54,.52),[[0,1,1],[.4,.75,.95],[.7,.1,.75],[1,0,.5]]),SH,Tk*1.4,tintHex,0,1.18,.48); // poitrail musclé
+  const root=new THREE.Group(),tilt=new THREE.Group(),body=new THREE.Group();root.add(tilt);tilt.add(body);const Tk=.07,ears=[];
+  const torso=fur(body,furGrad(ell(.32,.36,.9),BODY),SH,Tk*1.2,tintHex,0,1.24,-.08);
+  const chest=fur(body,furGrad(ell(.42,.54,.52),[[0,1,1],[.4,.75,.95],[.7,.1,.75],[1,0,.5]]),SH,Tk*1.4,tintHex,0,1.18,.48); // poitrail musclé
   for(const sx of[-1,1])fur(body,furGrad(ell(.16,.3,.26),[[0,.5,.9],[1,0,.7]]),SH,Tk,tintHex,sx*.27,1.22,.55);      // épaules
   fur(body,furGrad(ell(.36,.41,.44),[[0,1,1],[.4,.7,.95],[.75,.05,.7],[1,0,.5]]),SH,Tk*1.2,tintHex,0,1.25,-.72);
   fur(body,furGrad(ell(.5,.56,.44),[[0,.9,1],[.4,.4,.9],[.8,0,.6],[1,0,.45]]),SH,Tk*2,tintHex,0,1.38,.72);         // crinière
@@ -74,7 +84,7 @@ export function buildWolf(tintHex='#ffffff',SH=S.Q?S.Q.fur:4){
   for(const sx of[-1,1]){const e=new THREE.Mesh(ell(.048,.033,.03,12,8),eyeM);e.position.set(sx*.13,.07,.27);e.rotation.y=sx*.35;e.rotation.z=sx*.25;head.add(e);const p=new THREE.Mesh(ell(.014,.028,.012,8,6),pup);p.position.set(sx*.135,.07,.297);head.add(p);
     const brow=new THREE.Mesh(furGrad(ell(.09,.032,.06,10,6),[[0,0,.35],[1,0,.35]]),furMat(0,SH,tintHex));brow.position.set(sx*.12,.115,.27);brow.rotation.z=-sx*.4;head.add(brow);
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc830,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));gl.scale.set(.32,.32,1);e.add(gl);eyeGlow.push(gl);
-    const ear=new THREE.Group();ear.position.set(sx*.15,.23,-.06);ear.rotation.set(-.15,0,-sx*.25);head.add(ear);const eg=new THREE.ConeGeometry(.12,.35,5,1);eg.translate(0,.17,0);eg.scale(1,1,.45);const em=new THREE.Mesh(furGrad(eg,[[0,.2,.8],[.7,0,.5],[1,0,.3]]),furMat(0,SH,tintHex));em.castShadow=true;ear.add(em)}
+    const ear=new THREE.Group();ear.position.set(sx*.15,.23,-.06);ear.rotation.set(-.15,0,-sx*.25);head.add(ear);ears.push({g:ear,sx});const eg=new THREE.ConeGeometry(.12,.35,5,1);eg.translate(0,.17,0);eg.scale(1,1,.45);const em=new THREE.Mesh(furGrad(eg,[[0,.2,.8],[.7,0,.5],[1,0,.3]]),furMat(0,SH,tintHex));em.castShadow=true;ear.add(em)}
   const legs=[];const mk=(x,y,z,front)=>{const piv=new THREE.Group();piv.position.set(x,y,z);body.add(piv);
     fur(piv,furGrad(front?ell(.15,.3,.17):ell(.18,.36,.25),[[0,1,1],[1,.2,.8]]),SH,Tk,tintHex,0,front?-.1:-.13,front?0:-.02);
     const ug=new THREE.CylinderGeometry(front?.13:.14,.095,.52,10);ug.translate(0,-.26,0);fur(piv,furGrad(ug,[[0,1,1],[1,.6,.9]]),Math.min(SH,3),Tk*.6,tintHex);
@@ -86,11 +96,19 @@ export function buildWolf(tintHex='#ffffff',SH=S.Q?S.Q.fur:4){
   FR.walk=HL.walk=Math.PI;FR.gal=.5;HL.gal=Math.PI;HR.gal=Math.PI+.5;
   const tail=new THREE.Group();tail.position.set(0,1.34,-1.02);body.add(tail);const tsegs=[];let par=tail;
   [[.1,.2,.8],[.14,.35,.85],[.17,.35,.8],[.18,.25,.7],[.17,0,.5],[.12,0,.25]].forEach(([r,mixv,sh],i)=>{const g=new THREE.Group();g.position.z=i?-.17:0;par.add(g);fur(g,furGrad(ell(r*1.1,r*1.1,.24),[[0,mixv,sh],[1,0,sh*.8]]),Math.min(SH,4),Tk*2.2,tintHex,0,0,-.1);tsegs.push(g);par=g});
-  return{root,body,neck,head,jaw,legs,tail,tsegs,eyeGlow,ph:0,t:0,shk:0,wolf:true}}
+  const mats=Object.keys(furCache).filter(k=>k.endsWith(tintHex)).map(k=>furCache[k]);
+  return{root,tilt,body,torso,chest,neck,head,jaw,legs,tail,tsegs,ears,eyeGlow,mats,ph:0,t:0,shk:0,wolf:true,flashT:0,earT:0}}
 
 // Poses : normal / crouch / air / pounce / bite / growl / howl / eat / sleep
 export function animWolf(W,dt,spd,o={}){
   if(W.glb){W.anim(dt,spd,o);return}
+  // ancrage au relief : inclinaison du corps selon la pente, pattes ajustées
+  if(o.ground!==false&&W.tilt){const r=W.root,s=r.scale.x,yw=r.rotation.y,fx=Math.sin(yw),fz=Math.cos(yw),x=r.position.x,z=r.position.z;
+    const hf=H(x+fx*.65*s,z+fz*.65*s),hb=H(x-fx*.7*s,z-fz*.7*s),hl=H(x+fz*.25*s,z-fx*.25*s),hr=H(x-fz*.25*s,z+fx*.25*s);
+    W.tilt.rotation.x=damp(W.tilt.rotation.x,clamp(-Math.atan2(hf-hb,1.35*s),-.45,.45),10,dt);W.tilt.rotation.z=damp(W.tilt.rotation.z,clamp(Math.atan2(hl-hr,.5*s)*.5,-.25,.25),10,dt);
+    W.tilt.position.y=damp(W.tilt.position.y,Math.min(hf,hb,hl,hr)-r.position.y,10,dt)*.0+Math.min(0,(Math.min(hf,hb)-r.position.y))*.5;W.legTilt=(hf-hb)/s}
+  // flash d'impact discret (les yeux ont leur propre matériau et ne sont pas touchés)
+  if(W.mats){W.flashT-=dt;const f=Math.max(0,W.flashT)*2.3;if(f>0||W.flashOn){for(const mt of W.mats)mt.emissive.setRGB(f*.32,f*.02,f*.02);W.flashOn=f>0}}
   W.t+=dt;const m=o.mode||'normal',run=spd>8.5,sprint=spd>14;W.ph+=dt*spd*(run?(sprint?1.05:.95):1.55);const A=m==='normal'||m==='crouch'?clamp(spd/6,0,1)*(run?1:.6):0;const k=dt;
   for(const l of W.legs){const off=run?l.gal:l.walk,s=Math.sin(W.ph+off);let up=l.bu-s*A,kn=l.bk+Math.max(0,Math.sin(W.ph+off+(l.front?1.3:-1.3)))*A*1.3*(l.front?1:-1);
     if(m==='crouch'){up+=l.front?-.3:.4;kn+=l.front?.65:-.7}
@@ -109,7 +127,18 @@ export function animWolf(W,dt,spd,o={}){
   W.head.rotation.x=damp(W.head.rotation.x,{eat:.3,howl:-.55,bite:-.2,sleep:.3}[m]??.05,10,k);W.head.rotation.y=damp(W.head.rotation.y,m==='bite'?(o.side||0)*.35:0,14,k);W.head.position.x=W.shk;
   W.jaw.rotation.x=m==='bite'||m==='eat'?.4*Math.abs(Math.sin(W.t*16)):m==='howl'?.4+Math.sin(W.t*3)*.08:m==='growl'?.3:damp(W.jaw.rotation.x,o.snarl?.1:.02,10,k);
   W.tail.rotation.x=damp(W.tail.rotation.x,{crouch:-1.3,sleep:-1.5,howl:-1.4,growl:-.6}[m]??(run?-.45:-1.0),6,k);
-  W.tsegs.forEach((s,i)=>{s.rotation.y=Math.sin(W.t*(run?6:2)+i*.7)*(run?.08:m==='sleep'?.02:.13)+(m==='sleep'?.3:0);if(i)s.rotation.x=-.1})}
+  W.tsegs.forEach((s,i)=>{s.rotation.y=Math.sin(W.t*(run?6:2)+i*.7)*(run?.08:m==='sleep'?.02:m==='crouch'?.04:.13)+(m==='sleep'?.3:0);if(i)s.rotation.x=m==='growl'||m==='bite'?.06:-.1});
+  // respiration au repos (plus lente en dormant, plus rapide après l'effort)
+  if(W.chest){const calm=spd<.6&&(m==='normal'||m==='sleep'||m==='crouch'||m==='growl');W.breath=(W.breath||0)+dt*(m==='sleep'?1.4:o.tired?4.2:2.3);const b=calm?Math.sin(W.breath)*(m==='sleep'?.035:.025):0;
+    W.chest.scale.set(1+b*.6,1+b,1+b*.4);W.torso.scale.set(1+b*.4,1+b*.7,1)}
+  // oreilles : couchées en combat, dressées à l'affût, frémissements au repos
+  if(W.ears){const back=m==='growl'||m==='bite'||m==='pounce'||o.snarl||o.stagger?.75:sprint?.45:run?.25:m==='crouch'?-.25:m==='sleep'?.5:0;W.earT-=dt;let tw=0;if(W.earT<0){W.earT=1.5+Math.random()*4}if(W.earT<.18&&m==='normal')tw=Math.sin(W.earT*35)*.3;
+    for(const e of W.ears){e.g.rotation.x=damp(e.g.rotation.x,-.15+back+(e.sx>0?tw:0),12,dt);e.g.rotation.z=damp(e.g.rotation.z,-e.sx*(.25+back*.35),12,dt)}}
+  // vacillement et coup reçu
+  if(o.stagger){W.body.rotation.z=Math.sin(W.t*13)*.14;W.neck.rotation.x=damp(W.neck.rotation.x,.6,10,dt)}
+  if(o.hit){W.body.rotation.x-=.15}
+  // pattes : flexion selon la pente
+  if(W.legTilt!==undefined&&m!=='sleep'&&m!=='howl'){const lt=clamp(W.legTilt,-.8,.8);for(const l of W.legs){const adj=l.front?Math.max(0,lt)*.5:Math.max(0,-lt)*.5;l.kn.rotation.x+=(l.front?1:-1)*adj*dt*8;}}}
 export function makeWolf(tintHex,SH){if(MODELS.loup){const v=glbVisual('loup');v.eyeGlow=[];return v}return buildWolf(tintHex,SH)}
 
 /* ---------- quadrupèdes sculptés ---------- */

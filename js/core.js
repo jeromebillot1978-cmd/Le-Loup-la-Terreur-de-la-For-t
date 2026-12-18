@@ -21,12 +21,15 @@ export function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z
 export function fbm(x,z,o=4){let s=0,a=1,f=1,n=0;for(let i=0;i<o;i++){s+=vnoise(x*f,z*f)*a;n+=a;a*=.5;f*=2.03}return s/n}
 export function ridge(x,z){let s=0,a=1,f=1,n=0;for(let i=0;i<2;i++){s+=(1-Math.abs(vnoise(x*f,z*f)*2-1))*a;n+=a;a*=.5;f*=2.1}return s/n}
 
-// Qualité graphique (Bas / Moyen / Élevé)
-export const QUALITY={
-  bas:  {label:'Bas',   pr:1,    shadow:false,map:512, trees:.45,grass:.3, fur:2,far:210,res:120},
-  moyen:{label:'Moyen', pr:1.25, shadow:true, map:1024,trees:.75,grass:.65,fur:4,far:280,res:170},
-  eleve:{label:'Élevé', pr:2,    shadow:true, map:2048,trees:1,  grass:1,  fur:6,far:340,res:220},
+// Presets qualité : high (PC élevé), medium (PC moyen), mobile (téléphone)
+export const QUALITY_PRESETS={
+  high:  {label:'Élevé', pr:2,   shadow:true, map:2048,shadowDist:34,trees:1,  grass:1,  fur:6,far:340,res:220,maxTex:1024,particles:220,tracks:60,weatherFx:true, water:'high',ferns:1,  fogCards:24},
+  medium:{label:'Moyen', pr:1.25,shadow:true, map:1024,shadowDist:28,trees:.75,grass:.65,fur:4,far:280,res:170,maxTex:1024,particles:140,tracks:36,weatherFx:true, water:'medium',ferns:.6,fogCards:14},
+  mobile:{label:'Mobile',pr:1,   shadow:false,map:512, shadowDist:22,trees:.45,grass:.3, fur:2,far:210,res:120,maxTex:512, particles:80, tracks:18,weatherFx:false,water:'low',ferns:.3, fogCards:6},
 };
+export const QUALITY=QUALITY_PRESETS;
+const OLD={bas:'mobile',moyen:'medium',eleve:'high'};
+export function detectQuality(){if(MOBILE)return'mobile';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;return mem<=4||cores<=4?'medium':'high'}
 
 // État partagé entre tous les modules
 export const S={
@@ -38,7 +41,7 @@ export const S={
   alarm:{ferme:0,paturages:0,elevage:0},lastSeen:{},
   ui:{},input:null,
 };
-export function loadQuality(){let q=null;try{q=localStorage.getItem('bw_quality')}catch(e){}if(!QUALITY[q])q=MOBILE?'bas':'eleve';S.qName=q;S.Q=QUALITY[q]}
+export function loadQuality(){let q=null;try{q=localStorage.getItem('bw_quality')}catch(e){}if(OLD[q])q=OLD[q];if(!QUALITY_PRESETS[q])q=detectQuality();S.qName=q;S.Q=QUALITY_PRESETS[q]}
 export function saveQuality(q){try{localStorage.setItem('bw_quality',q)}catch(e){}}
 
 // Bus d'événements (missions, défis, sons…)

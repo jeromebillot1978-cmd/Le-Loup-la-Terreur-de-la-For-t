@@ -21,13 +21,13 @@ export function newPlayer(){return{pos:V(),vel:V(),yaw:0,vy:0,air:false,pounce:f
 export const stats=P=>{const k=P.skills,l=P.lvl-1;return{maxHp:100+l*6+k.endurance*10,maxSt:100+k.endurance*25,walk:4.4,run:8.6*(1+k.vitesse*.07),sprint:14.5*(1+k.vitesse*.07),bite:(1+k.crocs*.35)*(1+l*.04),reach:2.5*P.size,feroce:k.crocs>=2}};
 export const xpNeed=P=>60+(P.lvl-1)*45;
 
-let duelK=0;const duelPos=V(),duelLook=V();let W,camYaw=Math.PI+.5,camPitch=.3,camDist=7.5,lastDrag=-9;const camT=V();
+let duelK=0,camRecoil=0,fov=58;const duelPos=V(),duelLook=V();let W,camYaw=Math.PI+.5,camPitch=.3,camDist=7.5,lastDrag=-9;const camT=V();
 export function initPlayer(){const P=S.P;W=makeWolf('#ffffff',S.Q.fur);S.scene.add(W.root);P.W=W;const d=SITES.den.door;P.pos.set(d.x+Math.sin(SITES.den.ang)*4,0,d.z+Math.cos(SITES.den.ang)*4);P.pos.y=H(P.pos.x,P.pos.z);P.yaw=SITES.den.ang+Math.PI;camT.copy(P.pos);camYaw=P.yaw+Math.PI}
 export function camInput(dx,dy,touch){camYaw-=dx*(touch?.008:.0055);camPitch=clamp(camPitch+dy*.004,.04,1.15);lastDrag=S.time}
 export function camZoom(d){camDist=clamp(camDist+d,4,16)}
 
 function hurtPlayer(dmg,from){const P=S.P;if(P.inv>0||!P.alive||S.state!=='play')return;if(P.mode==='sleep'||P.mode==='howl'){P.mode='normal';P.riseT=.6;toast('Tu es attaqué !','warn')}
-  dmg*=1-P.skills.endurance*.04;P.hp-=dmg;P.inv=.55;S.ui.flash&&S.ui.flash();SND.hurt();blood(V(P.pos.x,P.pos.y+1,P.pos.z),.7);shake(.45);
+  dmg*=1-P.skills.endurance*.04;P.hp-=dmg;P.inv=.55;camRecoil=Math.min(1.2,camRecoil+.7);P.hitT=.22;if(W)W.flashT=.16;S.ui.flash&&S.ui.flash();SND.hurt();blood(V(P.pos.x,P.pos.y+1,P.pos.z),.7);shake(.45);
   const dir=V(P.pos.x-from.x,0,P.pos.z-from.z);if(dir.lengthSq()<1e-4)dir.set(0,0,1);dir.normalize();P.vel.addScaledVector(dir,8);if(P.hp<=0){P.hp=0;P.alive=false;P.mode='sleep';emit('death')}}
 
 // cibles devant le loup
@@ -45,7 +45,7 @@ export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0|
   if(okL(P.lock)&&Math.hypot(P.lock.pos.x-P.pos.x,P.lock.pos.z-P.pos.z)<22){lk=P.lock}else{for(const r of S.rivals){if((r.state==='fight'||r.wind>0)&&!r.gone&&r.w.root.visible){const d=d2(r.pos,P.pos);if(d<16&&d<ld){ld=d;lk=r}}}
     if(!lk)for(const d of S.dogs){if(d.state==='chase'&&d.act&&d.v.root.visible){const dd=d2(d.pos,P.pos);if(dd<8&&dd<ld){ld=dd;lk=d}}}
     if(!lk)for(const a of S.animals){if((a.state==='charge'||(a.angry>0&&a.s.atk))&&a.state!=='down'){const d=d2(a.pos,P.pos);if(d<14&&d<ld){ld=d;lk=a}}}}
-  if(lk!==P.lock){P.lock=lk;P.duelSide=0}
+  if(S.lockOff)lk=null;if(lk!==P.lock){P.lock=lk;P.duelSide=0}
   P.fx=(P.fx||0)-dt;if(P.fx<=0){P.fx=1.1;const cold=ENV.night>.5||P.zone==='montagnes';if(cold){const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw)),hp=V(P.pos.x+f.x*1.25*P.size,P.pos.y+1.25*P.size,P.pos.z+f.z*1.25*P.size);burst(hp,0xdfe6f0,3,.8,.35,.9,-.3);if(P.lock){const L=P.lock,a=L.yaw||0,sz=L.k==='ours'?2.3:1.1;burst(V(L.pos.x+Math.sin(a)*sz,L.pos.y+sz*.9,L.pos.z+Math.cos(a)*sz),0xdfe6f0,3,.8,.4,.9,-.3)}}}
   // déplacement
   let ix=inp.mx,iz=inp.mz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
@@ -85,20 +85,21 @@ export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0|
   else P.pos.y=damp(P.pos.y,gy,25,dt);
   // état
   P.inGrass=inTallGrass(P.pos.x,P.pos.z);P.zone=zoneAt(P.pos.x,P.pos.z);
-  P.mode=P.mode==='sleep'?'sleep':P.stagT>0?'growl':P.dodgeT>0?'air':P.howlT>0?'howl':P.eatT>0?'eat':P.feroceT>0||P.biteT>0?'bite':P.air?(P.pounce?'pounce':'air'):P.growlT>0?'growl':crouch?'crouch':'normal';
+  P.mode=P.mode==='sleep'?'sleep':P.dodgeT>0?'air':P.howlT>0?'howl':P.eatT>0?'eat':P.feroceT>0||P.biteT>0?'bite':P.air?(P.pounce?'pounce':'air'):P.growlT>0?'growl':crouch?'crouch':'normal';
   let v=1;if(P.mode==='crouch')v*=.5*(1-P.skills.discretion*.08);if(P.inGrass)v*=P.mode==='crouch'||P.skills.discretion>=3?.18:.65;v*=1-ENV.night*.35;v*=1-ENV.fog*.35-ENV.rain*.15;if(P.mode==='sleep')v*=.6;if(spd>12)v*=1.3;if(P.mode==='howl')v*=2.5;P.vis=v;
   // visuel
-  W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;W.root.scale.setScalar(P.size);animWolf(W,dt,P.mode==='normal'||P.mode==='crouch'?spd:spd*.3,{mode:P.mode,side:P.side,snarl:S.alarm.ferme>0||S.rivals.some(r=>r.state==='fight')});
+  W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;W.root.scale.setScalar(P.size);animWolf(W,dt,P.mode==='normal'||P.mode==='crouch'?spd:spd*.3,{mode:P.mode,side:P.side,stagger:P.stagT>0,hit:(P.hitT-=dt)>0,tired:P.st<30,snarl:S.alarm.ferme>0||S.rivals.some(r=>r.state==='fight')});
   if(W.eyeGlow)W.eyeGlow.forEach(g=>g.material.opacity=.2+ENV.night*.5);
   return spd}
 
 export function updateCamera(dt,spd){const P=S.P;if(camT.distanceTo(P.pos)>25){camT.copy(P.pos);camT.y+=1.4*P.size}camT.x=damp(camT.x,P.pos.x,12,dt);camT.z=damp(camT.z,P.pos.z,12,dt);camT.y=damp(camT.y,P.pos.y+1.4*P.size,8,dt);
   if(spd>2&&S.time-lastDrag>1.5&&!P.air)camYaw+=angDiff(camYaw,P.yaw+Math.PI)*Math.min(1,dt*1.1);
-  let dist=camDist*Math.sqrt(P.size)*(P.mode==='sleep'?.8:1);for(let t=.12;t<=1.001;t+=.08){const px=camT.x+Math.sin(camYaw)*Math.cos(camPitch)*dist*t,pz=camT.z+Math.cos(camYaw)*Math.cos(camPitch)*dist*t,py=camT.y+Math.sin(camPitch)*dist*t;if(H(px,pz)+.6>py){dist*=Math.max(.35,t-.1);break}}const cx=camT.x+Math.sin(camYaw)*Math.cos(camPitch)*dist,cz=camT.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;let cy=camT.y+Math.sin(camPitch)*dist;cy=Math.max(cy,H(cx,cz)+.7);
+  camRecoil=Math.max(0,camRecoil-dt*3);let dist=(camDist+camRecoil)*Math.sqrt(P.size)*(P.mode==='sleep'?.8:1);for(let t=.12;t<=1.001;t+=.08){const px=camT.x+Math.sin(camYaw)*Math.cos(camPitch)*dist*t,pz=camT.z+Math.cos(camYaw)*Math.cos(camPitch)*dist*t,py=camT.y+Math.sin(camPitch)*dist*t;if(H(px,pz)+.6>py){dist*=Math.max(.35,t-.1);break}}const cx=camT.x+Math.sin(camYaw)*Math.cos(camPitch)*dist,cz=camT.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;let cy=camT.y+Math.sin(camPitch)*dist;cy=Math.max(cy,H(cx,cz)+.7);
   const L=P.lock;duelK=damp(duelK,L&&P.alive?1:0,2.6,dt);const look=V(camT.x,camT.y+.3,camT.z),pos=V(cx,cy,cz);
   if(duelK>.01&&L){const mx=(P.pos.x+L.pos.x)/2,mz=(P.pos.z+L.pos.z)/2,dx=L.pos.x-P.pos.x,dz=L.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,px=-dz/d,pz=dx/d;
     if(!P.duelSide)P.duelSide=((cx-mx)*px+(cz-mz)*pz)>=0?1:-1;const big=L.k==='ours'?1.5:1,dist=clamp(d*1.0+4.2*big,5.5,11)*Math.sqrt(P.size),bx=mx+px*P.duelSide*dist-dx/d*1.2,bz=mz+pz*P.duelSide*dist-dz/d*1.2;
     duelPos.set(bx,Math.max(H(bx,bz)+1.1,(P.pos.y+L.pos.y)/2+1.6*big),bz);duelLook.set(mx,(P.pos.y+L.pos.y)/2+1.05*big,mz);pos.lerp(duelPos,duelK);look.lerp(duelLook,duelK);
     if(duelK>.5)camYaw=Math.atan2(pos.x-duelLook.x,pos.z-duelLook.z)}
+  const tf=58+clamp((spd-9)/7,0,1)*9-duelK*2+camRecoil*2;fov=damp(fov,tf,4,dt);if(Math.abs(S.camera.fov-fov)>.05){S.camera.fov=fov;S.camera.updateProjectionMatrix()}
   S.camera.position.copy(pos).add(shakeOffset());S.camera.lookAt(look);FADE_TGT.value.copy(look);FADE_R.value=2.8+duelK*3.2}
 export const getCamYaw=()=>camYaw;

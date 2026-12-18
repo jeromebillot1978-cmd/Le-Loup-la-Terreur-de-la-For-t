@@ -139,7 +139,7 @@ export function buildWorld(){
   const scene=S.scene,Q=S.Q;
   scene.fog=new THREE.Fog(0x0b1220,20,Q.far);
   hemi=new THREE.HemisphereLight(0x3a4d78,0x0a0d14,1);scene.add(hemi);
-  key=new THREE.DirectionalLight(0xbfd0ff,1.4);key.castShadow=Q.shadow;if(Q.shadow){key.shadow.mapSize.set(Q.map,Q.map);Object.assign(key.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});key.shadow.bias=-.0006;key.shadow.normalBias=.04}
+  key=new THREE.DirectionalLight(0xbfd0ff,1.4);key.castShadow=Q.shadow;if(Q.shadow){key.shadow.mapSize.set(Q.map,Q.map);const sd=Q.shadowDist||30;Object.assign(key.shadow.camera,{left:-sd,right:sd,top:sd,bottom:-sd,near:1,far:220});key.shadow.bias=-.0006;key.shadow.normalBias=.04}
   scene.add(key,key.target);
   // ciel
   sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMaterial({vertexShader:SKY_VS,fragmentShader:SKY_FS,side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{tN:{value:T('ciel_nuit')},tS:{value:T('ciel_couchant')},uNight:{value:1},uSun:{value:0},uStorm:{value:0},uFlash:{value:0},uCloud:{value:0},uTop:{value:new THREE.Color('#5d86b8')},uHor:{value:new THREE.Color('#c9d6e0')}}}));

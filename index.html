@@ -41,7 +41,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <h1>Blood Wolf<span>La Terreur des Fermes</span></h1>
     <p>Tu n'es pas un loup gentil. Traque, approche dans les hautes herbes, bondis et dévore. Fuis les chiens et les torches, affronte les loups rivaux, forme ta meute et deviens le prédateur dominant de la vallée.</p>
     <div class="cta"><button class="big" id="play" disabled>Chargement…</button><button class="ghost hide" id="newGame">Nouvelle partie</button></div>
-    <div class="q">Qualité graphique : <button class="qbtn" data-q="bas">Bas</button><button class="qbtn" data-q="moyen">Moyen</button><button class="qbtn" data-q="eleve">Élevé</button></div>
+    <div class="q">Qualité graphique : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   </div>
 </section>
 
@@ -88,7 +88,7 @@ body.touch #keys{display:none}
   <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
   <div id="toast"></div>
   <button id="prompt" class="hide">Entrer dans la tanière (E)</button>
-  <div id="keys">ZQSD bouger · Maj sprint · Alt marcher · C ramper · Espace sauter/bondir · Clic mordre · V/clic droit esquive · R féroce · G grogner · H hurler · X dormir · E tanière</div>
+  <div id="keys">ZQSD bouger · Maj sprint · Alt marcher · C ramper · Espace sauter/bondir · Clic mordre · V/clic droit esquive · R féroce · G grogner · H hurler · X dormir · E tanière · L verrouillage</div>
 </div>
 
 <style>
@@ -130,7 +130,7 @@ body.touch #keys{display:none}
   <div class="row"><button class="big" id="sleepBtn">Dormir</button><button class="ghost" id="leave">Ressortir chasser</button></div>
 </div></div>
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2><p>La forêt retient son souffle.</p>
-  <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="bas">Bas</button><button class="qbtn" data-q="moyen">Moyen</button><button class="qbtn" data-q="eleve">Élevé</button></div>
+  <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <p class="note" style="margin-top:14px">Ordinateur : ZQSD déplacement · souris caméra · clic gauche attaque · clic droit ou V esquive · Espace saut (en courant : bond sur la proie) · Maj sprint · Alt marcher · C discrétion · H hurlement · G grognement · R attaque féroce · X dormir · E interaction.<br>Téléphone : joystick à gauche, glisser à droite pour la caméra, boutons à droite.</p>
   <div class="row"><button class="big" id="resume">Reprendre</button></div></div></div>
 <div id="dead" class="modal hide"><div class="card"><h2>Le loup s'effondre…</h2><p id="deadTxt"></p><div class="row"><button class="big" id="respawn">Se relever à la tanière</button></div></div></div>
