@@ -80,6 +80,27 @@ function sheepfold(s){const P=placer(s.x,s.z,s.ang);P('wall',uvBox(new THREE.Box
 P('plain',vc(new THREE.BoxGeometry(2.6,2.6,.2),'#0c0806'),0,1.3,3.02);s.door={x:s.x+Math.sin(s.ang)*4.5,z:s.z+Math.cos(s.ang)*4.5};colBox(s.x,s.z,s.ang,14,6);win(s.x,s.z,s.ang,4,2,3.02,0,.8,.6);win(s.x,s.z,s.ang,-4,2,3.02,0,.8,.6)}
 function silo(x,z){const P=placer(x,z,0);P('plain',vc(new THREE.CylinderGeometry(2.4,2.4,10,16),'#8a8f94',.04),0,5,0);P('plain',vc(new THREE.ConeGeometry(2.6,2,16),'#6a6e72'),0,11,0);addCol(x,z,2.6)}
 function doghouse(x,z,ry){const P=placer(x,z,ry);P('wood',uvBox(new THREE.BoxGeometry(1.4,1.1,1.6),1.4,1.1,1.6),0,.55,0);const r=prism(1.7,.8,1.8);r.rotateY(Math.PI/2);P('roof',r,0,1.1,0,Math.PI/2);P('plain',vc(new THREE.BoxGeometry(.6,.7,.05),'#080605'),0,.4,.82)}
+/* ---------- eau : ondulations, transparence selon la profondeur, reflet de ciel (fresnel), anneaux d'ondes ---------- */
+export const WATER={rip:Array.from({length:8},()=>new THREE.Vector4(0,0,-99,0)),ri:0,sky:new THREE.Color(),sun:new THREE.Vector3(0,1,0),sunCol:new THREE.Color()};
+export function addRipple(x,z,amp=1){const v=WATER.rip[WATER.ri++%8];v.set(x,z,S.time,amp)}
+function waterMat(s){const hi=S.Q.water!=='low';return new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0},uC:{value:new THREE.Vector2(s.x,s.z)},uR:{value:s.r},uSky:{value:WATER.sky},uSun:{value:WATER.sun},uSunC:{value:WATER.sunCol},uRip:{value:WATER.rip},uWet:TERRAIN.uWet}]),
+  vertexShader:`varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
+  fragmentShader:`uniform float uT,uR,uWet;uniform vec2 uC;uniform vec3 uSky,uSun,uSunC;uniform vec4 uRip[8];varying vec3 vW;\n#include <common>\n#include <fog_pars_fragment>\n
+  vec2 wav(vec2 p){float t=uT;vec2 g=vec2(0.);g+=vec2(cos(p.x*.9+t*1.1),cos(p.y*.7+t*.9))*.10;g+=vec2(cos(dot(p,vec2(1.7,-1.3))+t*1.9))*vec2(1.7,-1.3)*.035;${hi?"g+=vec2(cos(dot(p,vec2(-3.1,2.3))+t*2.7))*vec2(-3.1,2.3)*.012;":""}g*=1.+uWet*1.5;return g;}
+  void main(){vec2 p=vW.xz;vec2 g=wav(p);
+    for(int i=0;i<8;i++){vec4 r=uRip[i];float age=uT-r.z;if(age<0.||age>3.)continue;vec2 d=p-r.xy;float dist=length(d);float front=age*2.4;float k=exp(-pow((dist-front)*2.2,2.))*(1.-age/3.)*r.w;g+=normalize(d+1e-4)*sin((dist-front)*9.)*k*.45;}
+    vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 v=normalize(cameraPosition-vW);float fr=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+    float dc=length(p-uC)/uR;float depth=1.-smoothstep(.0,1.,dc);
+    vec3 deep=vec3(.03,.07,.08),shal=vec3(.12,.16,.11);vec3 col=mix(shal,deep,depth);
+    vec3 refl=mix(uSky*.9,uSky*1.15,n.x*.5+.5);col=mix(col,refl,clamp(fr*1.25,0.,1.));
+    vec3 h=normalize(normalize(uSun)+v);col+=uSunC*pow(max(dot(n,h),0.),220.)*2.2;
+    float a=mix(.55,.92,depth)*smoothstep(1.03,.9,dc);a=max(a,fr*smoothstep(1.03,.95,dc));
+    gl_FragColor=vec4(col,a);\n#include <fog_fragment>\n}`})}
+/* ---------- brume de vallée : grandes nappes horizontales qui dérivent ---------- */
+const FOGC=[];const fogTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');for(let i=0;i<40;i++){const x=20+Math.random()*88,y=20+Math.random()*88,r=14+Math.random()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.22)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}const t=new THREE.CanvasTexture(c);return t})();
+function fogCards(){const n=S.Q.fogCards;for(let i=0;i<n*6&&FOGC.length<n;i++){const x=R(-WR*.85,WR*.85),z=R(-WR*.85,WR*.85);const y=H(x,z);let lo=0;for(const[dx,dz]of[[25,0],[-25,0],[0,25],[0,-25]])lo+=H(x+dx,z+dz)-y;if(lo<6&&i<n*5)continue;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:fogTex,transparent:true,depthWrite:false,opacity:0,color:0xdfe6ee,fog:true}));m.rotation.x=-Math.PI/2;m.rotation.z=rnd()*6;const s=R(45,80);m.scale.set(s,s,1);m.position.set(x,y+R(1.5,4),z);m.userData={bx:x,bz:z,ph:rnd()*6};m.renderOrder=3;S.scene.add(m);FOGC.push(m)}}
 const fenceSets=[];
 /* ---------- détails de ferme : murets de pierre irréguliers, outils, charrette, tonneaux, paille, boue, lanternes ---------- */
 const GLOWS=[];
@@ -174,6 +195,8 @@ export function updateEnv(dt,focus){
   if(S.renderer)S.renderer.toneMappingExposure=lerp(1.12,1.45,n)+mo*.08-ENV.storm*.1;
   WIND.uTime.value=S.time;WIND.uWind.value=.55+ENV.rain*.6+ENV.storm*1.4;
   ENV.wet=clamp((ENV.wet||0)+(ENV.rain>.3?dt*.05:-dt*.008),0,1);TERRAIN.uWet.value=ENV.wet*(S.Q.weatherFx?1:.6);
+  WATER.sky.copy(S.scene.fog.color).lerp(new THREE.Color(n>.5?'#1a2640':'#9fb4c8'),.5);WATER.sun.copy(key.position).sub(key.target.position).normalize();WATER.sunCol.copy(key.color).multiplyScalar(key.intensity*.5);if(S.water)S.water.material.uniforms.uT.value=S.time;
+  {const fo=clamp(ENV.fog*.9+ENV.morning*.7+n*.35+ENV.rain*.2,0,1)*.75;for(const c of FOGC){const u=c.userData;c.position.x=u.bx+Math.sin(S.time*.02+u.ph)*12;c.position.z=u.bz+Math.cos(S.time*.017+u.ph)*12;const cd=Math.hypot(S.camera.position.x-c.position.x,S.camera.position.z-c.position.z),near=cd<c.scale.x*.5&&Math.abs(S.camera.position.y-c.position.y)<4?.35:1;c.material.opacity=fo*near;c.material.color.copy(S.scene.fog.color).lerp(new THREE.Color(1,1,1),.25)}}
   winMat.emissiveIntensity=.2+n*1.6;for(const g of GLOWS)g.material.opacity=n*.85*(1-ENV.fog*.3);if(S.mudMesh)S.mudMesh.material.roughness=.35-ENV.wet*.3;if(farmLight){farmLight.intensity=n*16;ranchLight.intensity=n*16}
   for(const m of grassMats)if(m.userData.u)m.userData.u.uTime.value=S.time,m.userData.u.uWind.value=.6+ENV.rain*.8+ENV.storm*1.2;
   // pluie
@@ -273,7 +296,7 @@ export function buildWorld(){
   {const P=placer(F.x-4,F.z-14,0);P('plain',vc(new THREE.CylinderGeometry(1,1,1,14),'#6b6b66'),0,.5,0);P('wood',uvBox(new THREE.BoxGeometry(.2,2.4,.2),.2,2.4,.2),-1,1.2,0);P('wood',uvBox(new THREE.BoxGeometry(.2,2.4,.2),.2,2.4,.2),1,1.2,0);P('wood',uvBox(new THREE.BoxGeometry(2.4,.2,.2),2.4,.2,.2),0,2.4,0);addCol(F.x-4,F.z-14,1.2)}
   fence(FENCES[0],FENCES[0].gate);fence(FENCES[1],FENCES[1].gate);fence({x:SITES.henhouse.x,z:SITES.henhouse.z,r:7},null);
   // mare
-  {const s=SITES.pond,w=new THREE.Mesh(new THREE.CircleGeometry(s.r,32),new THREE.MeshStandardMaterial({color:0x1d2f3a,roughness:.08,metalness:.6}));w.rotation.x=-Math.PI/2;w.position.set(s.x,H(s.x,s.z)+.08,s.z);scene.add(w);const P=placer(s.x,s.z,0);for(let i=0;i<40;i++){const a=rnd()*6.28,r=s.r+R(-.5,1),g=new THREE.ConeGeometry(.05,R(.8,1.6),3);P('plain',vc(g,'#4a5a2a'),Math.cos(a)*r,.5,Math.sin(a)*r)}}
+  {const s=SITES.pond,w=new THREE.Mesh(new THREE.CircleGeometry(s.r+.4,Q.water==='low'?32:64,),waterMat(s));w.rotation.x=-Math.PI/2;w.position.set(s.x,H(s.x,s.z)+.1,s.z);w.renderOrder=2;scene.add(w);S.water=w;const P=placer(s.x,s.z,0);for(let i=0;i<40;i++){const a=rnd()*6.28,r=s.r+R(-.5,1),g=new THREE.ConeGeometry(.05,R(.8,1.6),3);P('plain',vc(g,'#4a5a2a'),Math.cos(a)*r,.5,Math.sin(a)*r)}}
   // pâturages + bergerie
   fence(FENCES[2],FENCES[2].gate);fence(FENCES[3],FENCES[3].gate);sheepfold(SITES.fold);
   // grand élevage
@@ -287,7 +310,7 @@ export function buildWorld(){
    const PM=new THREE.InstancedMesh(post,woodMat,fenceSets.length),RM=new THREE.InstancedMesh(rail,woodMat,fenceSets.length*2);let k=0;
    fenceSets.forEach((f,i)=>{const hz=hash2(f.x*1.3,f.z*.7);q.setFromEuler(new THREE.Euler((hz-.5)*.16,hz*6,(hash2(f.z,f.x)-.5)*.16));m4.compose(V(f.x,H(f.x,f.z)-.05,f.z),q,V(1,.85+hz*.3,1));PM.setMatrixAt(i,m4);if(f.gate)return;const mx=(f.x+f.x2)/2,mz=(f.z+f.z2)/2,len=Math.hypot(f.x2-f.x,f.z2-f.z),yy=H(mx,mz);q.setFromAxisAngle(V(0,1,0),Math.atan2(f.x2-f.x,f.z2-f.z));const sag=hash2(mx,mz);for(const hh of[.55,1.1]){if(hh>1&&sag>.9)continue;const qq=q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((sag-.5)*.12,0,(sag-.5)*.2)));m4.compose(V(mx,yy+hh-(sag>.75?.12:0),mz),qq,V(1,1,len));RM.setMatrixAt(k++,m4)}});
    RM.count=k;PM.castShadow=RM.castShadow=Q.shadow&&!MOBILE;scene.add(PM,RM)}
-  farmDetails(F,RB);cliffs();
+  farmDetails(F,RB);cliffs();fogCards();
   // fusion des bâtiments par matériau
   const mats={wall:new THREE.MeshStandardMaterial({map:T('mur_pierre'),roughness:.95}),roof:new THREE.MeshStandardMaterial({map:T('tuiles'),roughness:.9}),wood:new THREE.MeshStandardMaterial({map:T('bois_grange'),roughness:.95}),plain:vcMat};
   for(const k in BUCKET){if(!BUCKET[k].length)continue;const m=new THREE.Mesh(mergeGeometries(BUCKET[k]),mats[k]);m.castShadow=Q.shadow;m.receiveShadow=true;scene.add(m)}

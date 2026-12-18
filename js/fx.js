@@ -1,6 +1,6 @@
 // Effets : particules, sang stylisé (gouttes + traces au sol temporaires), secousses de caméra, sons synthétisés.
 import {THREE,S,V,clamp,RR,d2} from './core.js';
-import {H} from './world.js';
+import {H,zoneAt,addRipple,SITES,ENV} from './world.js';
 
 function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 export const dotTex=ctex(64,64,(g,w)=>{const r=w/2,gr=g.createRadialGradient(r,r,0,r,r,r);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.55,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)});
@@ -8,9 +8,22 @@ export const glowTex=ctex(128,128,(g,w)=>{const r=w/2,gr=g.createRadialGradient(
 const splatTex=ctex(128,128,(g,w)=>{g.fillStyle='rgba(120,8,10,.9)';const r=w/2;g.beginPath();g.arc(r,r,r*.32,0,7);g.fill();for(let i=0;i<14;i++){const a=Math.random()*6.28,d=r*(.3+Math.random()*.5),s=3+Math.random()*9;g.beginPath();g.arc(r+Math.cos(a)*d,r+Math.sin(a)*d,s,0,7);g.fill()}});
 
 let PARTS=[],pi=0,DEC=[],di=0;
+/* ---------- empreintes au sol (pool avec durée de vie) ---------- */
+const pawTex=ctex(64,64,(g)=>{g.fillStyle='rgba(30,22,16,.85)';g.beginPath();g.ellipse(32,40,11,13,0,0,7);g.fill();for(const[x,y]of[[18,20],[28,13],[38,13],[47,20]]){g.beginPath();g.ellipse(x,y,5,6.5,0,0,7);g.fill()}});
+let TRK=[],ti=0;const TRACKERS=new WeakMap();
+function stamp(x,z,yaw,side,size,life){if(!TRK.length)return;const t=TRK[ti++%TRK.length],snow=zoneAt(x,z)==='montagnes'&&H(x,z)>38;const ox=Math.cos(yaw)*side*.16*size,oz=-Math.sin(yaw)*side*.16*size;
+  t.m.position.set(x+ox,H(x+ox,z+oz)+.035,z+oz);t.m.rotation.y=yaw+Math.PI;t.m.scale.setScalar(size*(snow?.55:.42));t.life=t.max=life*(snow?1.6:1);t.m.material.color.set(snow?0x8a96a8:ENV.wet>.3?0x3a2a1c:0x5a4a3a);t.op=snow?.75:.45+ENV.wet*.35;t.m.visible=true}
+// suivi d'une entité : empreintes alternées + ondes sur l'eau
+export function trackStep(e,pos,yaw,size=1,dt=.016){let st=TRACKERS.get(e);if(!st){st={x:pos.x,z:pos.z,side:1,rp:0};TRACKERS.set(e,st)}
+  const d=Math.hypot(pos.x-st.x,pos.z-st.z);if(d>4){st.x=pos.x;st.z=pos.z;return}
+  const p=SITES.pond,inPond=Math.hypot(pos.x-p.x,pos.z-p.z)<p.r;st.rp-=dt;
+  if(inPond&&d>.02&&st.rp<=0){st.rp=.35;addRipple(pos.x,pos.z,.6+size*.4)}
+  if(d>.75*size){st.side=-st.side;st.x=pos.x;st.z=pos.z;if(!inPond&&pos.y-H(pos.x,pos.z)<.4)stamp(pos.x,pos.z,yaw,st.side,size,S.Q.tracks>30?24:14)}}
+export function waterSplash(x,z,a=1.5){addRipple(x,z,a)}
 export function initFx(){
   for(let i=0;i<160;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,transparent:true,depthWrite:false}));s.visible=false;S.scene.add(s);PARTS.push({s,v:V(),life:0,max:1,sz:1,g:3})}
   const dg=new THREE.PlaneGeometry(1,1);dg.rotateX(-Math.PI/2);
+  for(let i=0;i<(S.Q.tracks||30);i++){const m=new THREE.Mesh(dg,new THREE.MeshBasicMaterial({map:pawTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,opacity:0}));m.visible=false;S.scene.add(m);TRK.push({m,life:0,max:1,op:.5})}
   for(let i=0;i<28;i++){const m=new THREE.Mesh(dg,new THREE.MeshStandardMaterial({map:splatTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,roughness:.4}));m.visible=false;S.scene.add(m);DEC.push({m,life:0})}
 }
 export function burst(pos,col,n,spd,sz,life=1,grav=3){for(let i=0;i<n;i++){const p=PARTS[pi++%PARTS.length];p.s.visible=true;p.s.material.color.set(col);p.s.position.copy(pos);p.v.set(RR(-1,1),RR(.2,1.3),RR(-1,1)).normalize().multiplyScalar(spd*RR(.4,1));p.life=p.max=life*RR(.6,1.2);p.sz=sz*RR(.6,1.3);p.g=grav}}
@@ -18,6 +31,11 @@ export function burst(pos,col,n,spd,sz,life=1,grav=3){for(let i=0;i<n;i++){const
 export function blood(pos,amount=1){burst(pos,0x7a0a0c,Math.round(8*amount),4.5,.22,.7,12);burst(pos,0xa01216,Math.round(4*amount),3,.14,.5,14)}
 export function splat(x,z,size=1){const d=DEC[di++%DEC.length];d.m.visible=true;d.m.position.set(x,H(x,z)+.04,z);d.m.rotation.y=Math.random()*6.28;d.m.scale.setScalar(size*RR(.8,1.3));d.life=25;d.m.material.opacity=.85}
 export function updFx(dt){for(const p of PARTS){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}p.v.y-=p.g*dt;p.v.multiplyScalar(1-1.6*dt);p.s.position.addScaledVector(p.v,dt);const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.sz*(1.3-k*.3))}
+  for(const t of TRK){if(t.life<=0)continue;t.life-=dt;t.m.material.opacity=t.op*clamp(t.life/(t.max*.4),0,1);if(t.life<=0)t.m.visible=false}
+  // empreintes du loup, de la meute et des bêtes proches ; ondes dans la mare
+  if(S.P){trackStep(S.P,S.P.pos,S.P.yaw||0,1,dt);const near=e=>e&&e.pos&&Math.abs(e.pos.x-S.P.pos.x)+Math.abs(e.pos.z-S.P.pos.z)<40;
+    for(const a of S.animals)if(a.state!=='gone'&&a.state!=='hidden'&&near(a))trackStep(a,a.pos,a.yaw||0,a.s&&a.s.vis==='bird'?.45:.9,dt);
+    for(const d of S.dogs)if(near(d))trackStep(d,d.pos,d.yaw||0,.85,dt);for(const w of S.pack||[])if(near(w))trackStep(w,w.pos,w.yaw||0,.95,dt)}
   for(const d of DEC){if(d.life<=0)continue;d.life-=dt;d.m.material.opacity=clamp(d.life/6,0,.85);if(d.life<=0)d.m.visible=false}
   shakeT=Math.max(0,shakeT-dt*2.5)}
 let shakeT=0;export const shake=a=>shakeT=Math.min(1.2,Math.max(shakeT,a));

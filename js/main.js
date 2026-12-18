@@ -66,4 +66,4 @@ function start(fresh){if(fresh)wipeSave();else{const pk=loadSave();for(let i=0;i
   $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();SND.howl(1);
   toast(P.lvl===1&&G.mission===0?'Tu es le loup. Ta première proie t\'attend à la ferme, à l\'est.':'Le loup est de retour…','gold');
   setTimeout(()=>toast(MOBILE?'Joystick à gauche, glisse à droite pour la caméra. Rampe dans les hautes herbes pour te cacher.':'ZQSD bouger · Maj sprint · C ramper · Clic mordre · Espace bondir · H hurler'),2500)}
-S.ui.flash=()=>window.__flash&&window.__flash();window.__BW=S;boot();
+S.ui.flash=()=>window.__flash&&window.__flash();window.__BW=S;S.ENV=ENV;boot();
