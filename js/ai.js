@@ -153,7 +153,7 @@ function updRivals(dt){for(const r of S.rivals){const w=r.w,F=r.F;
         if(td<reach){if(tgt.p){S.P.hurt(r.dmg,r.pos);if(S.P.inv>0&&S.P.dodgeT>0)toast('Esquivé !','gold')}else{tgt.w.hp-=r.dmg;blood(V(tgt.pos.x,tgt.pos.y+1,tgt.pos.z),.8)}}
         if(r.k==='ours'){SND.roar(r.pos);shake(.9);burst(V(r.pos.x+Math.sin(r.yaw)*2,r.pos.y+.3,r.pos.z+Math.cos(r.yaw)*2),0xe8eef6,14,5,.5,.8)}else SND.bite()}}
     else if(r.state==='idle'||r.state==='hunt'||r.state==='eat'){
-      if(S.P.alive&&home<F.leash*.7&&td<F.aggro*Math.max(tgt.p?P_VIS():1,.45)){r.state='fight';r.prey=null;S.foe={n:r.n,o:r,t:S.time};if(r.k==='ours'){SND.roar(r.pos);r.wind=.9;toast('Un ours se dresse devant toi !','warn')}else if(r.k==='lynx')toast('Un lynx bondit des fourrés !','warn');else{SND.growl();toast(`${r.n} te défie !`,'warn')}}
+      if(S.P.alive&&home<F.leash*.7&&td<F.aggro*Math.max(tgt.p?P_VIS():1,.45)){r.state='fight';r.prey=null;S.foe={n:r.n,o:r,t:S.time};if(r.k==='ours'||r.k==='lynx'||r.k==='alpha')emit('cine',r.k);if(r.k==='ours'){SND.roar(r.pos);r.wind=.9;toast('Un ours se dresse devant toi !','warn')}else if(r.k==='lynx')toast('Un lynx bondit des fourrés !','warn');else{SND.growl();toast(`${r.n} te défie !`,'warn')}}
       else if(r.state==='eat'){mode='eat';if(r.t<=0)r.state='idle'}
       else if(r.state==='hunt'){const a=r.prey;if(!a||a.state==='down'||a.state==='gone'||a.state==='hidden'){r.state=a&&a.state==='down'?'eat':'idle';r.t=6}else{sp=r.spd*.85;const d=moveTo(r,a.pos.x,a.pos.z,sp,dt,8);if(d<1.6+a.s.rad&&r.cd<=0){r.cd=.9;r.bite=.3;hitAnimal(a,1.5,'wild')}}}
       else{if(r.t<=0){const an=RR(0,6.28),rr=RR(0,F.roam);r.tx=r.home.x+Math.cos(an)*rr;r.tz=r.home.z+Math.sin(an)*rr;r.t=RR(4,10);

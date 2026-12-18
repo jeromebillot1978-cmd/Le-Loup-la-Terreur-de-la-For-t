@@ -1,10 +1,11 @@
 // Démarrage, commandes (clavier/souris + tactile), boucle de jeu.
-import {THREE,S,MOBILE,loadQuality,saveQuality,QUALITY,toast,on} from './core.js';
+import {THREE,S,MOBILE,loadQuality,saveQuality,QUALITY,toast,on,emit} from './core.js';
 import {buildWorld,updateEnv,ENV,SITES} from './world.js';
 import {initFx,updFx,audioInit,ambience,setMuted,muted,SND} from './fx.js';
 import {loadModels,updMixers} from './models.js';
 import {spawnAll,updAI,addPackWolf} from './ai.js';
 import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from './player.js';
+import {loadCine} from './cine.js';
 import {initGame,tickGame,hud,save,loadSave,hasSave,wipeSave,respawn,openDen,closeDen,renderDen,denClick,setTab,G} from './game.js';
 const $=id=>document.getElementById(id);
 if(MOBILE)document.body.classList.add('touch');
@@ -57,12 +58,12 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   renderer.render(S.scene,S.camera)}
 async function boot(){const status=t=>$('play').textContent=t;status('Création du monde…');await new Promise(r=>setTimeout(r,30));
   buildWorld();initFx();status('Chargement des modèles…');await loadModels((a,b)=>status(`Chargement des modèles ${a}/${b}…`));
-  status('Les animaux arrivent…');await new Promise(r=>setTimeout(r,10));spawnAll();S.P=newPlayer();initPlayer();initGame();
+  status('Les animaux arrivent…');await new Promise(r=>setTimeout(r,10));spawnAll();S.P=newPlayer();initPlayer();initGame();await loadCine();
   S.state='title';requestAnimationFrame(frame);
   if(hasSave()){$('newGame').classList.remove('hide');status('Reprendre la chasse')}else status('Commencer la chasse');$('play').disabled=false;
   $('play').onclick=()=>start(false);$('newGame').onclick=()=>start(true);renderQ()}
 function start(fresh){if(fresh)wipeSave();else{const pk=loadSave();for(let i=0;i<pk;i++)addPackWolf(i)}const P=S.P;P.hp=100+(P.lvl-1)*6+P.skills.endurance*10;P.st=100+P.skills.endurance*25;
-  $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();SND.howl(1);
+  $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();SND.howl(1);setTimeout(()=>emit('cine','intro'),300);
   toast(P.lvl===1&&G.mission===0?'Tu es le loup. Ta première proie t\'attend à la ferme, à l\'est.':'Le loup est de retour…','gold');
   setTimeout(()=>toast(MOBILE?'Joystick à gauche, glisse à droite pour la caméra. Rampe dans les hautes herbes pour te cacher.':'ZQSD bouger · Maj sprint · C ramper · Clic mordre · Espace bondir · H hurler'),2500)}
 S.ui.flash=()=>window.__flash&&window.__flash();window.__BW=S;boot();

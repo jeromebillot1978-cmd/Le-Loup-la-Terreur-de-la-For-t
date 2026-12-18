@@ -135,6 +135,14 @@ body.touch #keys{display:none}
   <div class="row"><button class="big" id="resume">Reprendre</button></div></div></div>
 <div id="dead" class="modal hide"><div class="card"><h2>Le loup s'effondre…</h2><p id="deadTxt"></p><div class="row"><button class="big" id="respawn">Se relever à la tanière</button></div></div></div>
 
+<style>
+#cine{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center}
+#cineV{width:100%;height:100%;object-fit:contain;background:#000}
+#cineT{position:absolute;z-index:2;left:0;right:0;bottom:calc(8% + env(safe-area-inset-bottom));text-align:center;font-family:Cinzel,serif;font-size:clamp(22px,4vw,40px);color:#f3efe8;text-shadow:0 2px 18px #000;animation:tin 1s}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:9%;background:#000;z-index:1}#cine::before{top:0}#cine::after{bottom:0}
+#cineSkip{position:absolute;z-index:2;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:rgba(255,255,255,.1);border:1px solid var(--line);padding:10px 16px;border-radius:10px;min-height:44px}
+</style>
+<div id="cine" class="hide"><video id="cineV" playsinline preload="auto"></video><div id="cineT"></div><button id="cineSkip">Passer ›</button></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
 <script>window.__flash=()=>{const f=document.getElementById('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,250)}</script>
