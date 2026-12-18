@@ -47,9 +47,9 @@ function uvBox(g,w,h,d,t=2.5){const uv=g.attributes.uv;for(let i=0;i<uv.count;i+
 function uvScale(g,s){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*s,uv.getY(i)*s);return g}
 function prism(w,h,d){const sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,h);sh.lineTo(-w/2,0);const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);g.deleteAttribute('normal');g.computeVertexNormals();return uvScale(g,1/2.4)}
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});
-export const FADE_TGT={value:new THREE.Vector3()};
-function fadeNear(m,dist){m.onBeforeCompile=sh=>{sh.uniforms.uFade={value:dist};sh.uniforms.uTgt=FADE_TGT;sh.vertexShader='varying vec3 vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvFW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvFW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
-  sh.fragmentShader='uniform float uFade;uniform vec3 uTgt;varying vec3 vFW;\n'+sh.fragmentShader.replace('void main() {','void main() {\nvec3 ab=uTgt-cameraPosition;float tt=clamp(dot(vFW-cameraPosition,ab)/max(dot(ab,ab),.001),0.,1.);if(distance(vFW,cameraPosition)<uFade||(tt<.92&&distance(vFW,cameraPosition+ab*tt)<2.8))discard;')};m.customProgramCacheKey=()=>'fade'+dist;return m}
+export const FADE_TGT={value:new THREE.Vector3()},FADE_R={value:2.8};
+function fadeNear(m,dist){m.onBeforeCompile=sh=>{sh.uniforms.uFade={value:dist};sh.uniforms.uTgt=FADE_TGT;sh.uniforms.uR=FADE_R;sh.vertexShader='varying vec3 vFW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvFW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvFW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
+  sh.fragmentShader='uniform float uFade,uR;uniform vec3 uTgt;varying vec3 vFW;\n'+sh.fragmentShader.replace('void main() {','void main() {\nvec3 ab=uTgt-cameraPosition;float tt=clamp(dot(vFW-cameraPosition,ab)/max(dot(ab,ab),.001),0.,1.);if(distance(vFW,cameraPosition)<uFade||(tt<.94&&distance(vFW,cameraPosition+ab*tt)<uR))discard;')};m.customProgramCacheKey=()=>'fade'+dist;return m}
 const foliageMat=fadeNear(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}),5.5);
 export {vcMat};
 const BUCKET={wall:[],roof:[],wood:[],plain:[]};

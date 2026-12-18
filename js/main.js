@@ -63,7 +63,7 @@ async function boot(){const status=t=>$('play').textContent=t;status('Création 
   if(hasSave()){$('newGame').classList.remove('hide');status('Reprendre la chasse')}else status('Commencer la chasse');$('play').disabled=false;
   $('play').onclick=()=>start(false);$('newGame').onclick=()=>start(true);renderQ()}
 function start(fresh){if(fresh)wipeSave();else{const pk=loadSave();for(let i=0;i<pk;i++)addPackWolf(i)}const P=S.P;P.hp=100+(P.lvl-1)*6+P.skills.endurance*10;P.st=100+P.skills.endurance*25;
-  $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();SND.howl(1);setTimeout(()=>emit('cine','intro'),300);
+  $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();SND.howl(1);
   toast(P.lvl===1&&G.mission===0?'Tu es le loup. Ta première proie t\'attend à la ferme, à l\'est.':'Le loup est de retour…','gold');
   setTimeout(()=>toast(MOBILE?'Joystick à gauche, glisse à droite pour la caméra. Rampe dans les hautes herbes pour te cacher.':'ZQSD bouger · Maj sprint · C ramper · Clic mordre · Espace bondir · H hurler'),2500)}
 S.ui.flash=()=>window.__flash&&window.__flash();window.__BW=S;boot();

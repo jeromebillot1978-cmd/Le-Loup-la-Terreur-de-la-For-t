@@ -68,7 +68,7 @@ export const P_VIS=()=>S.P?S.P.vis:1;
 /* ---------- dégâts ---------- */
 export function hitAnimal(a,dmg,src='player'){if(a.state==='down'||a.dead)return false;const s=a.s;
   if(s.locked&&!S.P.cowsUnlocked&&src==='player'){toast(`${s.le} est trop imposante pour toi… (mission « Le grand prédateur »)`,'warn');a.angry=4;return false}
-  a.hp-=dmg;a.stag=.5;a.flee=5;if(src==='player'&&s.hp>=3)S.foe={n:s.le.replace(/^(Le |La |L')/,''),o:a,t:S.time,max:s.hp};const bp=V(a.pos.x,a.pos.y+(s.vis==='bird'?.4:.8)*(s.sc||1),a.pos.z);blood(bp,s.vis==='bird'?.6:1);if(s.vis==='bird')burst(bp,s.k==='canard'?0xf2efe8:0xa5582a,10,4,.3,1,2);animalSnd(s.snd,a.pos);
+  a.hp-=dmg;a.stag=.5;a.flee=5;if(src==='player'&&s.hp>=3)S.foe={n:s.le.replace(/^(Le |La |L')/,'').replace(/^./,c=>c.toUpperCase()),o:a,t:S.time,max:s.hp};const bp=V(a.pos.x,a.pos.y+(s.vis==='bird'?.4:.8)*(s.sc||1),a.pos.z);blood(bp,s.vis==='bird'?.6:1);if(s.vis==='bird')burst(bp,s.k==='canard'?0xf2efe8:0xa5582a,10,4,.3,1,2);animalSnd(s.snd,a.pos);
   const dir=V(a.pos.x-S.P.pos.x,0,a.pos.z-S.P.pos.z).normalize();a.pos.addScaledVector(dir,.8);if(s.atk&&Math.random()<.6)a.angry=4;
   if(a.hp<=0){a.state='down';a.dead=8;splat(a.pos.x,a.pos.z,s.vis==='bird'?.8:1.6);emit('kill',{a,src,zone:zoneAt(a.pos.x,a.pos.z),stealth:!anyAlert(a.pos),night:ENV.night>.5});return true}return false}
 function anyAlert(p){return S.dogs.some(d=>d.state==='chase'&&d.tgt&&d.tgt.p)||S.farmers.some(f=>f.state==='alert'&&d2(f.pos,p)<80)}
@@ -148,7 +148,7 @@ function updRivals(dt){for(const r of S.rivals){const w=r.w,F=r.F;
     if(r.state==='beaten'){sp=10;moveTo(r,r.home.x,r.home.z,sp,dt,6);if(d2(r.pos,r.home)<3||r.t<0){r.gone=r.k==='alpha'?1e9:r.k==='ours'?500:300}}
     else if(r.stag>0){}
     else if(r.wind>0){r.wind-=dt;mode='growl';r.yaw+=angDiff(r.yaw,Math.atan2(tgt.pos.x-r.pos.x,tgt.pos.z-r.pos.z))*Math.min(1,dt*10);r.warn.visible=true;r.warn.scale.setScalar(.6+Math.sin(S.time*30)*.25+(F.wind-r.wind));
-      if(r.wind<=0){r.warn.visible=false;r.bite=.35;r.cd=F.wind+1.1+Math.random()*.5;const reach=F.reach+.9;
+      if(r.wind<=0){r.warn.visible=false;r.bite=r.k==='ours'?.55:.35;r.cd=F.wind+1.1+Math.random()*.5;const reach=F.reach+.9;
         if(r.k==='lynx'){r.leap=.35}else{r.pos.addScaledVector(V(Math.sin(r.yaw),0,Math.cos(r.yaw)),1.2)}
         if(td<reach){if(tgt.p){S.P.hurt(r.dmg,r.pos);if(S.P.inv>0&&S.P.dodgeT>0)toast('Esquivé !','gold')}else{tgt.w.hp-=r.dmg;blood(V(tgt.pos.x,tgt.pos.y+1,tgt.pos.z),.8)}}
         if(r.k==='ours'){SND.roar(r.pos);shake(.9);burst(V(r.pos.x+Math.sin(r.yaw)*2,r.pos.y+.3,r.pos.z+Math.cos(r.yaw)*2),0xe8eef6,14,5,.5,.8)}else SND.bite()}}
@@ -163,10 +163,11 @@ function updRivals(dt){for(const r of S.rivals){const w=r.w,F=r.F;
       const ang=Math.atan2(tgt.pos.x-r.pos.x,tgt.pos.z-r.pos.z);
       if(td>F.reach){sp=r.spd;moveTo(r,tgt.pos.x,tgt.pos.z,sp,dt,8)}else{r.yaw+=angDiff(r.yaw,ang)*dt*8;if(!F.quad){r.circ=(r.circ||0)+dt;r.pos.x+=Math.cos(ang)*dt*2.2*Math.sin(r.circ);r.pos.z-=Math.sin(ang)*dt*2.2*Math.sin(r.circ);mode='growl'}}
       if(td<F.reach+.3&&r.cd<=0)r.wind=F.wind}
+    if(r.state==='fight'&&sp>6){r.kick=(r.kick||0)-dt;if(r.kick<=0){r.kick=.15;burst(V(r.pos.x,r.pos.y+.15,r.pos.z),zoneAt(r.pos.x,r.pos.z)==='montagnes'?0xeef2f8:0x6a5a48,4,3,.4,.45)}}
     if(r.leap>0){r.leap-=dt;r.pos.addScaledVector(V(Math.sin(r.yaw),0,Math.cos(r.yaw)),dt*16);sp=16}
     r.bite=(r.bite||0)-dt;if(r.bite>0)mode='bite';
     pushOut(r.pos,.6);r.pos.y=H(r.pos.x,r.pos.z);w.root.position.copy(r.pos);w.root.rotation.y=r.yaw;
-    if(F.quad)w.anim(dt,sp,r.k==='ours'?{stagger:r.stag>0,rear:r.wind>0||r.bite>.15}:{stagger:r.stag>0,charge:r.wind>0});else animWolf(w,dt,sp,{mode,snarl:r.state==='fight'})}}
+    if(F.quad)w.anim(dt,sp,r.k==='ours'?{stagger:r.stag>0,rear:r.wind>0||r.bite>.05,swipe:r.bite>0}:{stagger:r.stag>0,charge:r.wind>0});else animWolf(w,dt,sp,{mode,snarl:r.state==='fight'})}}
 
 /* ---------- meute ---------- */
 export function addPackWolf(i){const tints=['#c8c8d0','#8a8a92','#e4dccc','#a89a88'];const w=makeWolf(tints[i%4],2);w.root.scale.setScalar(.9);S.scene.add(w.root);const p={w,pos:V(S.P.pos.x+RR(-3,3),0,S.P.pos.z+RR(-3,3)),yaw:0,state:'follow',tgt:null,hp:40,cd:0,out:0,eat:0,i,mode:'normal'};S.pack.push(p);return p}
