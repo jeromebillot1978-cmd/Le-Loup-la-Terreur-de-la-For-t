@@ -12,7 +12,16 @@ if(MOBILE)document.body.classList.add('touch');
 
 /* ---------- rendu ---------- */
 loadQuality();
-const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!MOBILE,powerPreference:'high-performance'});
+// création robuste du contexte WebGL : plusieurs essais, puis message clair si le navigateur l'a bloqué
+const DOWN={high:'medium',medium:'mobile',mobile:'mobile'};
+function glFail(msg){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#0b0d10;color:#e8e2d6;font:16px/1.5 system-ui;padding:24px;text-align:center';
+  d.innerHTML='<div style="max-width:520px"><h2 style="color:#d23a2a;margin:0 0 12px">Affichage 3D indisponible</h2><p>'+msg+'</p><p style="opacity:.75;font-size:14px">Le jeu repassera automatiquement en qualité plus légère.</p><button style="margin-top:14px;padding:10px 18px;background:#7a1414;color:#fff;border:0;border-radius:8px;font-size:15px" onclick="location.reload()">Réessayer</button></div>';document.body.appendChild(d)}
+function stepDown(){try{localStorage.setItem('bw_quality',DOWN[S.qName]||'mobile')}catch(e){}}
+let renderer=null;
+for(const o of[{antialias:!MOBILE&&S.qName==='high',powerPreference:'high-performance'},{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}]){try{renderer=new THREE.WebGLRenderer({canvas:$('c'),...o});break}catch(e){console.warn('WebGL',e)}}
+if(!renderer){stepDown();glFail('Le navigateur a bloqué WebGL pour cette page après un plantage de la carte graphique. Ferme <b>complètement</b> le navigateur (toutes les fenêtres) puis rouvre-le, ou vérifie que l’accélération matérielle est activée dans les paramètres.');throw new Error('WebGL indisponible')}
+// perte de contexte (carte graphique saturée) : on baisse la qualité et on relance au lieu de rester bloqué
+$('c').addEventListener('webglcontextlost',e=>{e.preventDefault();stepDown();try{save()}catch(_){}glFail('La carte graphique a été saturée. Ta partie est sauvegardée.');setTimeout(()=>location.reload(),2500)},false);
 renderer.setPixelRatio(Math.min(devicePixelRatio,S.Q.pr));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
 renderer.shadowMap.enabled=S.Q.shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 S.renderer=renderer;S.scene=new THREE.Scene();S.camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1500);

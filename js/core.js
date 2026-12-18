@@ -23,13 +23,16 @@ export function ridge(x,z){let s=0,a=1,f=1,n=0;for(let i=0;i<2;i++){s+=(1-Math.a
 
 // Presets qualité : high (PC élevé), medium (PC moyen), mobile (téléphone)
 export const QUALITY_PRESETS={
-  high:  {label:'Élevé', pr:2,   shadow:true, map:2048,shadowDist:34,trees:1,  grass:1,  fur:6,far:340,res:220,maxTex:1024,particles:220,tracks:60,weatherFx:true, water:'high',ferns:1,  fogCards:24},
+  high:  {label:'Élevé', pr:1.5,  shadow:true, map:2048,shadowDist:34,trees:1,  grass:1,  fur:6,far:340,res:220,maxTex:1024,particles:220,tracks:60,weatherFx:true, water:'high',ferns:1,  fogCards:24},
   medium:{label:'Moyen', pr:1.25,shadow:true, map:1024,shadowDist:28,trees:.75,grass:.65,fur:4,far:280,res:170,maxTex:1024,particles:140,tracks:36,weatherFx:true, water:'medium',ferns:.6,fogCards:14},
   mobile:{label:'Mobile',pr:1,   shadow:false,map:512, shadowDist:22,trees:.45,grass:.3, fur:2,far:210,res:120,maxTex:512, particles:80, tracks:18,weatherFx:false,water:'low',ferns:.3, fogCards:6},
 };
 export const QUALITY=QUALITY_PRESETS;
 const OLD={bas:'mobile',moyen:'medium',eleve:'high'};
-export function detectQuality(){if(MOBILE)return'mobile';const mem=navigator.deviceMemory||8,cores=navigator.hardwareConcurrency||8;return mem<=4||cores<=4?'medium':'high'}
+// détection prudente : « Élevé » seulement sur une vraie carte graphique dédiée, sinon « Moyen »
+export function detectQuality(){if(MOBILE)return'mobile';const mem=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4;if(mem<=4||cores<=4)return'mobile';
+  let gpu='';try{const g=document.createElement('canvas').getContext('webgl'),x=g&&g.getExtension('WEBGL_debug_renderer_info');gpu=x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'';const l=g&&g.getExtension('WEBGL_lose_context');l&&l.loseContext()}catch(e){}
+  return /nvidia|geforce|radeon rx|rtx|gtx|apple m[2-9]/i.test(gpu)&&mem>=8?'high':'medium'}
 
 // État partagé entre tous les modules
 export const S={
