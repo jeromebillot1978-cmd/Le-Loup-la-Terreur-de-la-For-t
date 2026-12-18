@@ -38,7 +38,9 @@ export function spawnAll(){
   for(let i=0;i<12;i++)spawnAnimal('lapin',{...forest(),r:22});for(let i=0;i<6;i++)spawnAnimal('cerf',{...forest(),r:40});for(let i=0;i<5;i++)spawnAnimal('sanglier',{...forest(),r:30});
   for(let i=0;i<5;i++)spawnAnimal('chevre',{x:20,z:-228,r:38});
   // chiens
-  const dog=(type,site,home,area)=>{const v=buildQuad(type==='garde'?'dogue':'chien');S.scene.add(v.root);const d={type,site,home,area,v,pos:V(home.x,0,home.z),yaw:0,state:'kennel',hp:0,cd:0,t:0,a:rnd()*6.28,tgt:null,lost:0,bark:0,spd:0,hes:0};d.v.root.visible=false;S.dogs.push(d)};
+  const dog=(type,site,home,area)=>{const v=buildQuad(type==='garde'?'dogue':'chien');S.scene.add(v.root);const C=DUEL[type];
+    const warn=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));warn.position.y=1.5;warn.scale.setScalar(.7);warn.visible=false;v.root.add(warn);
+    const d={type,site,home,area,v,warn,C,pos:V(home.x,0,home.z),vel:V(),yaw:0,state:'kennel',hp:0,cd:0,t:0,a:rnd()*6.28,tgt:null,lost:0,bark:0,spd:0,hes:0,sta:C.sta,poise:C.poise,act:'idle',at:0,adur:0,atype:'bite',dealt:0,inv:0,dec:0,orbit:1};d.v.root.visible=false;S.dogs.push(d)};
   const FH={x:SITES.farm.x+6,z:SITES.farm.z-10},RH={x:SITES.ranchB.x-14,z:SITES.ranchB.z-4};
   for(let i=0;i<3;i++)dog('garde','ferme',FH,{x:SITES.farm.x,z:SITES.farm.z,r:30});
   for(let i=0;i<2;i++)dog('berger','paturages',{x:SITES.fold.x,z:SITES.fold.z-6},{...F[2]});for(let i=0;i<2;i++)dog('berger','paturages',{x:SITES.fold.x,z:SITES.fold.z-6},{...F[3]});
@@ -57,6 +59,35 @@ function fighter(k,home){const F=FT[k];let w;if(F.quad){w=buildQuad(F.quad,F.sc|
   const warn=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));warn.position.y=2.4;warn.scale.setScalar(.9);warn.visible=false;w.root.add(warn);
   S.rivals.push({k,F,n:F.n,w,warn,home,pos:V(home.x+RR(-5,5),0,home.z+RR(-5,5)),yaw:0,hp:F.hp,max:F.hp,state:'idle',cd:0,t:RR(1,4),dmg:F.dmg,spd:F.spd,gone:0,wind:0,drip:0,tx:home.x,tz:home.z})}
 
+/* ---------- duel loup contre chien (posture, endurance, préparation / frappe / récupération, contre-morsure, esquive) ---------- */
+const DUEL={garde:{name:'Chien de garde',hp:7,sta:110,poise:130,bite:13,lunge:20,reach:2.15,spd:6.3,pref:2.5},berger:{name:'Chien de berger',hp:4,sta:100,poise:90,bite:8,lunge:13,reach:2.0,spd:7,pref:2.8}};
+let clashCd=0;
+function dogAttack(d,type){if(d.act==='windup'||d.act==='active'||d.act==='dodge')return;const c=type==='lunge'?34:18;if(d.sta<c)return;d.sta-=c;d.act='windup';d.atype=type;d.at=0;d.adur=type==='lunge'?.36:.22;d.dealt=0;d.warn.visible=true}
+function dogDodge(d){if(d.act==='dodge'||d.sta<22)return;d.sta-=22;d.act='dodge';d.at=0;d.adur=.28;d.inv=.22;const a=d.yaw+Math.PI+(Math.random()-.5)*1.6;d.vel.set(Math.sin(a),0,Math.cos(a)).multiplyScalar(13.5)}
+function clash(d,dir){clashCd=.35;d.vel.copy(dir).multiplyScalar(-9);S.P.vel.addScaledVector(dir,9);S.hitstop=.06;shake(.35);burst(V((d.pos.x+S.P.pos.x)/2,d.pos.y+.9,(d.pos.z+S.P.pos.z)/2),0xfff2d0,10,5,.25,.3,0);SND.bite();SND.bite();d.act='recovery';d.at=0;d.adur=.3;d.warn.visible=false;toast('Choc des crocs !','gold')}
+function dogHit(d,dir,dist){const P=S.P;
+  if(P.biteT>.12&&clashCd<=0){clash(d,dir);return}
+  if(P.inv>0){if(P.dodgeT>-.3)toast('Esquivé !','gold');return}
+  const lunge=d.atype==='lunge';P.hurt(lunge?d.C.lunge:d.C.bite,d.pos);P.vel.addScaledVector(dir,lunge?12.5:6.2);
+  P.poise-=lunge?42:24;if(P.poise<=0&&P.alive){P.poise=60;P.stagT=.52;toast('Tu es déséquilibré !','warn')}}
+// renvoie true si le chien est en duel avec le loup ce tour-ci
+function dogDuel(d,dt){const P=S.P,C=d.C,dx=P.pos.x-d.pos.x,dz=P.pos.z-d.pos.z,dist=Math.max(.001,Math.hypot(dx,dz)),dir=V(dx/dist,0,dz/dist);
+  if(!P.alive||dist>8||d.hes>0&&d.act!=='windup'&&d.act!=='active'){if(d.act!=='idle'){d.act='idle';d.warn.visible=false}return false}
+  d.inv=Math.max(0,d.inv-dt);d.sta=Math.min(C.sta,d.sta+(d.act==='idle'?24:9)*dt);d.poise=Math.min(C.poise,d.poise+14*dt);
+  const face=Math.atan2(dx,dz);
+  if(d.act==='idle'){d.yaw+=angDiff(d.yaw,face)*Math.min(1,dt*9);d.dec-=dt;
+    if(d.dec<=0){d.dec=.25+Math.random()*.35;d.orbit=Math.random()<.5?-1:1;
+      if(dist<=C.reach*1.05+.3&&d.sta>=18)dogAttack(d,'bite');else if(dist>3.6&&dist<7.2&&d.sta>=34&&Math.random()<.45)dogAttack(d,'lunge');else if(P.biteT>0&&dist<3.4&&d.sta>=22&&Math.random()<.3)dogDodge(d)}
+    if(d.act==='idle'){const des=V();if(dist>C.pref+.8)des.add(dir);else if(dist<C.pref-.9)des.sub(dir);des.add(V(-dir.z,0,dir.x).multiplyScalar(d.orbit*.55));if(des.lengthSq()>0)des.normalize();d.vel.lerp(des.multiplyScalar(C.spd*.72*(1+S.threat[d.site]*.05)),Math.min(1,dt*7))}}
+  else if(d.act==='windup'){d.yaw+=angDiff(d.yaw,face)*Math.min(1,dt*12);d.vel.lerp(V(),Math.min(1,dt*14));d.at+=dt;d.warn.scale.setScalar(.5+d.at/d.adur*.5+Math.sin(S.time*30)*.15);
+    if(d.at>=d.adur){d.act='active';d.at=0;d.adur=d.atype==='lunge'?.24:.14;d.vel.copy(dir).multiplyScalar(d.atype==='lunge'?16.5:8.2);d.warn.visible=false;(d.type==='garde'?SND.bigbark:SND.bark)(d.pos)}}
+  else if(d.act==='active'){d.at+=dt;if(!d.dealt&&dist<=C.reach+(d.atype==='lunge'?.85:.2)+S.P.size*.4){d.dealt=1;dogHit(d,dir,dist)}if(d.at>=d.adur&&d.act==='active'){d.act='recovery';d.at=0;d.adur=d.atype==='lunge'?.42:.26}}
+  else{d.vel.lerp(V(),Math.min(1,dt*9));d.at+=dt;if(d.at>=d.adur)d.act='idle'}
+  d.pos.addScaledVector(d.vel,dt);
+  // séparation des corps
+  const sep=1.65*Math.max(1,S.P.size*.9),dd=d2(d.pos,P.pos);if(dd<sep&&dd>.001){const push=(sep-dd)*.5;d.pos.x-=dir.x*push;d.pos.z-=dir.z*push;P.pos.x+=dir.x*push;P.pos.z+=dir.z*push}
+  return true}
+
 /* ---------- perception ---------- */
 function threats(){const a=[{pos:S.P.pos,p:1}];for(const w of S.pack)if(!w.out)a.push({pos:w.pos,w});return a}
 function nearestThreat(pos){let b=null,bd=1e9;for(const t of threats()){const d=d2(t.pos,pos);if(d<bd){bd=d;b=t}}return[b,bd]}
@@ -72,7 +103,12 @@ export function hitAnimal(a,dmg,src='player'){if(a.state==='down'||a.dead)return
   const dir=V(a.pos.x-S.P.pos.x,0,a.pos.z-S.P.pos.z).normalize();a.pos.addScaledVector(dir,.8);if(s.atk&&Math.random()<.6)a.angry=4;
   if(a.hp<=0){a.state='down';a.dead=8;splat(a.pos.x,a.pos.z,s.vis==='bird'?.8:1.6);emit('kill',{a,src,zone:zoneAt(a.pos.x,a.pos.z),stealth:!anyAlert(a.pos),night:ENV.night>.5});return true}return false}
 function anyAlert(p){return S.dogs.some(d=>d.state==='chase'&&d.tgt&&d.tgt.p)||S.farmers.some(f=>f.state==='alert'&&d2(f.pos,p)<80)}
-export function hitDog(d,dmg){if(d.state==='kennel'||d.state==='flee')return;d.hp-=dmg;d.stag=.4;blood(V(d.pos.x,d.pos.y+.6,d.pos.z),.6);SND.hurt();const dir=V(d.pos.x-S.P.pos.x,0,d.pos.z-S.P.pos.z).normalize();d.pos.addScaledVector(dir,2);if(d.hp<=0){d.state='flee';d.t=40;emit('dogbeaten',d);toast(d.type==='garde'?'Le chien de garde s\'enfuit, vaincu':'Le chien de berger s\'enfuit en couinant')}}
+export function hitDog(d,dmg,heavy=false){if(d.state==='kennel'||d.state==='flee')return;const dir=V(d.pos.x-S.P.pos.x,0,d.pos.z-S.P.pos.z).normalize();
+  if(d.act==='active'&&clashCd<=0){clash(d,dir.clone().negate());return}
+  if(d.inv>0){toast(`${d.C.name} esquive !`);return}
+  d.poise-=heavy?42:24;d.vel.addScaledVector(dir,heavy?12.5:6.2);if(d.poise<=0&&d.hp-dmg>0){d.poise=d.C.poise*.6;d.act='stagger';d.at=0;d.adur=.52;d.warn.visible=false;toast(`${d.C.name} vacille !`,'gold')}else if(d.act==='windup'&&heavy){d.act='recovery';d.at=0;d.adur=.3;d.warn.visible=false}
+  if(d.state!=='chase'){d.state='chase';d.tgt={pos:S.P.pos,p:1}}
+  d.hp-=dmg;d.stag=0;blood(V(d.pos.x,d.pos.y+.6,d.pos.z),.6);SND.hurt();S.foe={n:d.C.name,o:{hp:Math.max(0,d.hp),max:d.C.hp,get state(){return d.state==='flee'?'beaten':'fight'}},t:S.time,max:d.C.hp};if(d.hp<=0){d.state='flee';d.act='idle';d.warn.visible=false;d.t=40;emit('dogbeaten',d);toast(d.type==='garde'?'Le chien de garde s\'enfuit, vaincu':'Le chien de berger s\'enfuit en couinant')}}
 export function hitRival(r,dmg,src='player'){if(r.gone||r.state==='beaten'||r.state==='down')return;r.hp-=dmg;r.stag=r.k==='ours'?.15:.4;r.wind=0;r.warn.visible=false;if(r.state!=='fight'){r.state='fight';r.prey=null}
   blood(V(r.pos.x,r.pos.y+1,r.pos.z),r.k==='ours'?1.4:1.1);const dir=V(r.pos.x-S.P.pos.x,0,r.pos.z-S.P.pos.z).normalize();r.pos.addScaledVector(dir,r.k==='ours'?.4:1.4);S.foe={n:r.n,o:r,t:S.time};
   if(r.hp<=0){splat(r.pos.x,r.pos.z,r.k==='ours'?2:1.4);if(r.F.lethal){r.state='down';r.t=9;toast(`${r.n} est terrassé !`,'gold')}else{r.state='beaten';r.t=6;toast(r.k==='alpha'?'L\'alpha noir se soumet ! Les montagnes sont à toi':r.k==='ours'?'L\'ours, en sang, bat en retraite !':'Le loup rival s\'enfuit, vaincu','gold')}emit('rival',r)}}
@@ -109,19 +145,20 @@ function updAnimal(a,dt){const s=a.s,v=a.v;
 
 /* ---------- chiens ---------- */
 function updDogs(dt){const want={ferme:1+Math.floor(S.threat.ferme/1.6),paturages:2+Math.floor(S.threat.paturages/1.6),elevage:2+Math.floor(S.threat.elevage/1.6)},cnt={ferme:0,paturages:0,elevage:0};
-  for(const d of S.dogs){cnt[d.site]++;if(d.state==='kennel'){if(cnt[d.site]<=want[d.site]){d.state='patrol';d.hp=d.type==='garde'?7:4;d.pos.set(d.home.x,0,d.home.z);d.v.root.visible=true}else continue}
+  for(const d of S.dogs){cnt[d.site]++;if(d.state==='kennel'){if(cnt[d.site]<=want[d.site]){d.state='patrol';d.hp=d.C.hp;d.sta=d.C.sta;d.poise=d.C.poise;d.act='idle';d.pos.set(d.home.x,0,d.home.z);d.v.root.visible=true}else continue}
     d.cd-=dt;d.stag-=dt;d.hes-=dt;let sp=0;const st=d.v.root;
     if(d.stag>0){}
     else if(d.state==='patrol'){d.a+=dt*.1;const A=d.area,r=(A.r||20)+3,tx=A.x+Math.cos(d.a)*r,tz=A.z+Math.sin(d.a)*r;sp=d.type==='garde'?3.2:4;moveTo(d,tx,tz,sp,dt,5);
       const[th,nd]=nearestThreat(d.pos),range=(d.type==='garde'?30:26)*(th&&th.p?P_VIS():1)*(1+S.threat[d.site]*.08);if(th&&nd<range){d.state='chase';d.tgt=th;d.lost=0;(d.type==='garde'?SND.bigbark:SND.bark)(d.pos);if(th.p&&!S.dogTip){S.dogTip=1;toast('Un chien t\'a repéré ! Fuis, cache-toi ou mords-le','warn')}if(d.type==='garde')alarm(d.site,th.pos)}}
     else if(d.state==='chase'){const t=d.tgt;if(!t||(t.w&&t.w.out)){d.state='return';continue}const nd=d2(t.pos,d.pos);
+      if(t.p&&dogDuel(d,dt)){sp=d.vel.length();d.bark-=dt;if(d.bark<=0){d.bark=RR(1.2,2.6);(d.type==='garde'?SND.bigbark:SND.bark)(d.pos)}pushOut(d.pos,.35);d.pos.y=H(d.pos.x,d.pos.z);st.position.copy(d.pos);st.rotation.y=d.yaw;d.v.anim(dt,sp,{stagger:d.act==='stagger',charge:d.act==='windup'});continue}
       if(d.hes>0){sp=0;d.yaw+=angDiff(d.yaw,Math.atan2(t.pos.x-d.pos.x,t.pos.z-d.pos.z))*dt*4}
       else{sp=(d.type==='garde'?10.6:11.6)+S.threat[d.site]*.4;moveTo(d,t.pos.x,t.pos.z,sp,dt,9)}
       d.bark-=dt;if(d.bark<=0){d.bark=RR(.8,2.2);(d.type==='garde'?SND.bigbark:SND.bark)(d.pos)}
-      if(nd<1.6+(t.p?S.P.size*.5:.4)&&d.cd<=0&&d.hes<=0){d.cd=1.15;if(t.p)S.P.hurt(d.type==='garde'?13:8,d.pos);else{t.w.hp-=8;t.w.pos.addScaledVector(V(t.pos.x-d.pos.x,0,t.pos.z-d.pos.z).normalize(),2)}}
+      if(!t.p&&nd<2&&d.cd<=0&&d.hes<=0){d.cd=1.15;{t.w.hp-=8;t.w.pos.addScaledVector(V(t.pos.x-d.pos.x,0,t.pos.z-d.pos.z).normalize(),2)}}
       const vis=t.p?P_VIS():1,far=nd>(d.type==='garde'?30:26)*vis*2+8||d2(d.pos,d.area)>120;d.lost=far?d.lost+dt:0;if(d.lost>3){d.state='return';if(t.p&&S.P.alive){emit('escape',d);toast('Tu as semé le chien !','gold')}}}
     else if(d.state==='return'){sp=6;if(moveTo(d,d.area.x,d.area.z,sp,dt,6)<(d.area.r||20))d.state='patrol'}
-    else if(d.state==='flee'){d.t-=dt;sp=9;if(moveTo(d,d.home.x,d.home.z,sp,dt,6)<1.5){st.visible=false;if(d.t<=0){st.visible=true;d.state='patrol';d.hp=d.type==='garde'?7:4}}}
+    else if(d.state==='flee'){d.t-=dt;sp=9;if(moveTo(d,d.home.x,d.home.z,sp,dt,6)<1.5){st.visible=false;if(d.t<=0){st.visible=true;d.state='patrol';d.hp=d.C.hp;d.act='idle'}}}
     pushOut(d.pos,.35);d.pos.y=H(d.pos.x,d.pos.z);st.position.copy(d.pos);st.rotation.y=d.yaw;d.v.anim(dt,sp,{stagger:d.stag>0})}}
 
 /* ---------- fermiers ---------- */
@@ -180,7 +217,7 @@ function updPack(dt){S.pack.forEach((p,i)=>{const w=p.w;if(p.out>0){p.out-=dt;w.
   pushOut(p.pos,.6);p.pos.y=damp(p.pos.y,H(p.pos.x,p.pos.z),20,dt);w.root.position.copy(p.pos);w.root.rotation.y=p.yaw;animWolf(w,dt,p.eat>0?0:sp,{mode})})}
 
 /* ---------- boucle ---------- */
-export function updAI(dt){const far=S.Q.far*.75;
+export function updAI(dt){const far=S.Q.far*.75;clashCd=Math.max(0,clashCd-dt);
   for(const a of S.animals){const d=d2(a.pos,S.P.pos);if(d>far&&a.state!=='gone'){a.acc+=dt;a.v.root.visible=false;if(a.acc<.5)continue;updAnimalCheap(a,a.acc);a.acc=0;continue}if(a.state!=='hidden'&&a.state!=='gone')a.v.root.visible=true;updAnimal(a,dt)}
   updDogs(dt);updFarmers(dt);updRivals(dt);updPack(dt);for(const k in S.alarm)S.alarm[k]=Math.max(0,S.alarm[k]-dt)}
 function updAnimalCheap(a,dt){if(a.state==='gone'){a.resp-=dt;if(a.resp<=0)placeAnimal(a)}else if(a.state==='hidden'){a.t-=dt;if(a.t<=0)a.state='return'}else if(a.state==='down'){a.dead-=dt;if(a.dead<=0){a.state='gone';a.resp=RR(70,130)}}}
