@@ -8,3 +8,6 @@ Jeu web 3D (Three.js) de survie en monde ouvert : tu incarnes un grand loup gris
 - Jouable sur ordinateur (ZQSD/flèches, Maj, C, Espace, clic/F, H, E) et sur téléphone (joystick + boutons).
 
 Fichier unique `index.html` (+ `loup.jpg` pour l'écran titre). Three.js est chargé depuis jsDelivr.
+
+## Modèles réalistes
+Voir `models/LISEZMOI.md` : chaque fichier `.glb` déposé dans `models/` remplace automatiquement le modèle dessiné en code.

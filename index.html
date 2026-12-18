@@ -152,6 +152,9 @@ h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
 <script type="module">
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
 const MOBILE=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
@@ -363,7 +366,31 @@ const tail=new THREE.Group();tail.position.set(0,1.32,-1.02);body.add(tail);cons
 [[.1,pal.saddle],[.14,pal.flank],[.17,pal.flank],[.18,pal.flank],[.17,pal.saddle],[.12,pal.tip]].forEach(([r,c],i)=>{const g=new THREE.Group();g.position.z=i?-.17:0;parent.add(g);fur(g,grad(ell(r*1.1,r*1.1,.24),[[0,c],[1,i<4?pal.saddle:pal.tip]]),Math.min(S,4),T*2.2,0,0,-.1);tsegs.push(g);parent=g});
 return {root,body,neck,head,jaw,legs,tail,tsegs,eyeGlow,ph:0,t:0}}
 
+/* ---------- modèles 3D réalistes (models/*.glb) ----------
+   Dépose un fichier dans le dossier models/ et il remplace la version dessinée en code :
+   loup.glb, mouton.glb (sert aussi pour l'agneau), belier.glb, vache.glb (sert aussi pour le veau),
+   poule.glb, coq.glb, chien.glb, fermier.glb.
+   Réglages facultatifs dans models/models.json, ex. {"loup":{"h":1.4,"yaw":180}}
+   h = hauteur en mètres dans le jeu, yaw = rotation en degrés si le modèle regarde du mauvais côté. */
+const MODEL_DEF={loup:{h:1.45},mouton:{h:1.1},belier:{h:1.25},vache:{h:1.75},poule:{h:.5},coq:{h:.65},chien:{h:.85},fermier:{h:1.8}};
+const MODELS={},MIX=[];
+async function loadModels(onStep){let cfg={};try{const r=await fetch('models/models.json',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch(e){}
+const L=new GLTFLoader();try{const D=new DRACOLoader();D.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');L.setDRACOLoader(D)}catch(e){}
+const keys=Object.keys(MODEL_DEF);let done=0;
+await Promise.all(keys.map(k=>new Promise(res=>{const def={...MODEL_DEF[k],...(cfg[k]||{})};L.load(`models/${k}.glb`,g=>{try{prepModel(k,g,def)}catch(e){console.warn('modèle',k,e)}onStep&&onStep(++done,keys.length);res()},undefined,()=>{onStep&&onStep(++done,keys.length);res()})})))}
+function prepModel(k,g,def){const o=g.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false}});
+const b=new THREE.Box3().setFromObject(o),sz=b.getSize(V());o.scale.multiplyScalar(def.h/(sz.y||1));o.updateMatrixWorld(true);
+const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(V());o.position.x-=c.x;o.position.z-=c.z;o.position.y-=b2.min.y;
+const wrap=new THREE.Group();wrap.add(o);MODELS[k]={wrap,clips:g.animations||[],yaw:(def.yaw||0)*Math.PI/180}}
+const CLIPS={idle:['idle','stand','breath','look','survey'],walk:['walk'],run:['run','gallop','sprint','trot'],attack:['attack','bite'],eat:['eat','graze','peck'],jump:['jump','leap','pounce']};
+function inst(k){const M=MODELS[k];if(!M)return null;const root=new THREE.Group(),o=SkeletonUtils.clone(M.wrap);o.rotation.y=M.yaw;root.add(o);
+const mixer=new THREE.AnimationMixer(o),acts={};for(const[n,ws]of Object.entries(CLIPS)){const c=M.clips.find(c=>ws.some(w=>c.name.toLowerCase().includes(w)));if(c)acts[n]=mixer.clipAction(c)}
+if(!acts.idle&&M.clips[0])acts.idle=mixer.clipAction(M.clips[0]);const A={root,mixer,acts,cur:null,glb:true};MIX.push(A);return A}
+function play(A,n,rate=1){if(!A)return;const a=A.acts[n]||(n==='run'&&A.acts.walk)||(n==='jump'&&(A.acts.run||A.acts.walk))||((n==='eat'||n==='attack')&&A.acts.idle)||A.acts.idle;if(!a)return;a.timeScale=rate;if(A.cur===a)return;a.reset().fadeIn(.2).play();if(A.cur)A.cur.fadeOut(.2);A.cur=a}
+function makeWolf(pal,S){if(MODELS.loup){const A=inst('loup');return{glb:true,A,root:A.root,eyeGlow:[]}}return buildWolf(pal,S)}
+
 function animWolf(W,dt,spd,o={}){
+if(W.glb){const n=o.eat?'eat':o.bite?'attack':o.air?'jump':spd>8.5?'run':spd>.4?'walk':'idle';play(W.A,n,n==='walk'?clamp(spd/4.5,.5,1.6):n==='run'?clamp(spd/12,.7,1.5):1);return}
 W.t+=dt;const run=spd>8.5;W.ph+=dt*spd*(run?.95:1.55);const A=clamp(spd/6,0,1)*(run?.95:.6);
 for(const l of W.legs){const off=run?l.gal:l.walk,s=Math.sin(W.ph+off);let up=l.bu-s*A,kn=l.bk+Math.max(0,Math.sin(W.ph+off+(l.front?1.3:-1.3)))*A*1.3*(l.front?1:-1);
 if(o.stalk){up+=l.front?-.25:.35;kn+=l.front?.55:-.6}
@@ -432,17 +459,17 @@ const G={state:'title',time:0,day:.52,menace:0,battueT:120,saveT:0,muted:false,t
 let W;
 const sheep=[],dogs=[],farmers=[],packW=[];
 
-function mkSheep(f,type){const T=PREY[type];const m=new THREE.Mesh(T.g,vcMat);m.scale.setScalar(T.sc);m.castShadow=!MOBILE;scene.add(m);const s={m,f,T,type,hp:T.hp,cd:0,angry:0,hurtT:0,pos:V(),yaw:rand()*6.28,alive:true,state:'graze',t:0,tx:0,tz:0,hop:rand()*6,bt:R(3,25),flee:0};placeSheep(s);sheep.push(s);return s}
+function mkSheep(f,type){const T=PREY[type],mk={agneau:'mouton',veau:'vache'}[type]||type,A=inst(mk);const m=A?A.root:new THREE.Mesh(T.g,vcMat);if(A&&(type==='agneau'||type==='veau'))m.scale.setScalar(T.sc/(mk==='vache'?1:1));else if(!A)m.scale.setScalar(T.sc);if(!A)m.castShadow=!MOBILE;scene.add(m);const s={m,A,f,T,type,hp:T.hp,cd:0,angry:0,hurtT:0,pos:V(),yaw:rand()*6.28,alive:true,state:'graze',t:0,tx:0,tz:0,hop:rand()*6,bt:R(3,25),flee:0};placeSheep(s);sheep.push(s);return s}
 function placeSheep(s){const f=s.f,a=rand()*6.28,r=Math.sqrt(rand())*f.r*.8;s.pos.set(f.x+Math.cos(a)*r,0,f.z+Math.sin(a)*r);s.alive=true;s.m.visible=true;s.state='graze';s.hp=s.T.hp;s.angry=0;s.t=0;pickGraze(s)}
 function pickGraze(s){const f=s.f,a=rand()*6.28,r=Math.sqrt(rand())*f.r*.8;s.tx=f.x+Math.cos(a)*r;s.tz=f.z+Math.sin(a)*r;s.t=R(2,7)}
-function mkDog(f){const m=new THREE.Mesh(DOG_G,vcMat);m.castShadow=true;m.visible=false;scene.add(m);const d={m,f,pos:V(f.hx,0,f.hz),yaw:0,state:'kennel',a:rand()*6.28,hp:3,t:0,cd:0,tgt:null,barkT:0,ph:0};dogs.push(d);return d}
-function mkFarmer(f){const g=new THREE.Group(),b=new THREE.Mesh(FARMER_G,vcMat);b.castShadow=true;g.add(b);const arm=new THREE.Group();arm.position.set(.3,1.45,0);g.add(arm);
+function mkDog(f){const A=inst('chien'),m=A?A.root:new THREE.Mesh(DOG_G,vcMat);m.castShadow=true;m.visible=false;scene.add(m);const d={m,A,f,pos:V(f.hx,0,f.hz),yaw:0,state:'kennel',a:rand()*6.28,hp:3,t:0,cd:0,tgt:null,barkT:0,ph:0};dogs.push(d);return d}
+function mkFarmer(f){const g=new THREE.Group(),A=inst('fermier'),b=A?A.root:new THREE.Mesh(FARMER_G,vcMat);b.castShadow=true;g.add(b);const arm=new THREE.Group();arm.position.set(.3,1.45,0);g.add(arm);
 const am=new THREE.Mesh(vc(new THREE.CylinderGeometry(.06,.06,.6,6),'#8e2a22'),vcMat);am.position.y=-.25;arm.add(am);const st=new THREE.Mesh(vc(new THREE.CylinderGeometry(.04,.05,.9,6),'#4a3420'),vcMat);st.position.set(0,-.4,.35);st.rotation.x=1.2;arm.add(st);
 const fl=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,7),flameMat);fl.position.set(0,-.25,.78);fl.rotation.x=-1.6+Math.PI;arm.add(fl);const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff9a40,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));gl.scale.set(3.2,3.2,1);gl.position.copy(fl.position);arm.add(gl);
-g.visible=false;scene.add(g);const p={g,arm,gl,f,pos:V(f.hx,0,f.hz),yaw:0,state:'home',t:0,cd:0,tx:0,tz:0,battue:false,life:0,ph:0};farmers.push(p);return p}
-function mkPack(i){const pal=[PAL.black,PAL.pale,PAL.brown,PAL.black][i%4];const w=buildWolf(pal,2);w.root.scale.setScalar(.88);scene.add(w.root);const p={w,pos:V(P.pos.x+R(-3,3),0,P.pos.z+R(-3,3)),yaw:P.yaw,state:'follow',tgt:null,eat:0,i,spd:0,cd:0};packW.push(p);return p}
+g.visible=false;scene.add(g);const p={g,A,arm,gl,f,pos:V(f.hx,0,f.hz),yaw:0,state:'home',t:0,cd:0,tx:0,tz:0,battue:false,life:0,ph:0};farmers.push(p);return p}
+function mkPack(i){const pal=[PAL.black,PAL.pale,PAL.brown,PAL.black][i%4];const w=makeWolf(pal,2);w.root.scale.setScalar(.88);scene.add(w.root);const p={w,pos:V(P.pos.x+R(-3,3),0,P.pos.z+R(-3,3)),yaw:P.yaw,state:'follow',tgt:null,eat:0,i,spd:0,cd:0};packW.push(p);return p}
 
-FARMS.forEach(f=>{f.alarm=0;f.respawn=[];HERD.forEach(t=>mkSheep(f,t));for(let i=0;i<3;i++)mkDog(f);for(let i=0;i<3;i++)mkFarmer(f)});
+function spawnAll(){FARMS.forEach(f=>{f.alarm=0;f.respawn=[];HERD.forEach(t=>mkSheep(f,t));for(let i=0;i<3;i++)mkDog(f);for(let i=0;i<3;i++)mkFarmer(f)})}
 
 /* ---------- particles ---------- */
 const PARTS=[];for(let i=0;i<110;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);PARTS.push({s,v:V(),life:0,max:1,sz:1})}
@@ -601,7 +628,7 @@ const dir=V(s.pos.x-near.pos.x,0,s.pos.z-near.pos.z).normalize();const ang=Math.
 else{s.state='graze';s.t-=dt;const dx=s.tx-s.pos.x,dz=s.tz-s.pos.z,dd=Math.hypot(dx,dz),ws2=T.zig?1.6:1.1;if(dd>.6){s.yaw+=angDiff(s.yaw,Math.atan2(dx,dz))*Math.min(1,dt*3);s.pos.x+=Math.sin(s.yaw)*ws2*dt;s.pos.z+=Math.cos(s.yaw)*ws2*dt;s.hop+=dt*(T.zig?9:4)}if(s.t<=0)pickGraze(s);s.bt-=dt;if(s.bt<=0){s.bt=R(8,30);preySnd(s)}}
 const f=s.f,rr=T.rad*T.sc,dx=s.pos.x-f.x,dz=s.pos.z-f.z,dd=Math.hypot(dx,dz);if(dd>f.r-.7-rr){s.pos.x=f.x+dx/dd*(f.r-.7-rr);s.pos.z=f.z+dz/dd*(f.r-.7-rr)}
 for(const o of sheep){if(o===s||!o.alive)continue;const md=rr+o.T.rad*o.T.sc+.15,ox=s.pos.x-o.pos.x,oz=s.pos.z-o.pos.z,od=Math.hypot(ox,oz);if(od<md&&od>1e-3){s.pos.x+=ox/od*(md-od)*.5;s.pos.z+=oz/od*(md-od)*.5}}
-const mv=s.state!=='graze',hh=T.zig?(mv?.45:.06):(mv?.3*T.sc:.04);s.pos.y=H(s.pos.x,s.pos.z)+Math.abs(Math.sin(s.hop))*hh;s.m.position.copy(s.pos);s.m.rotation.y=s.yaw;s.m.rotation.x=mv&&!T.zig?Math.sin(s.hop)*.1:0;s.m.rotation.z=s.hurtT>0?Math.sin(G.time*40)*.12:0}
+const mv=s.state!=='graze',hh=T.zig?(mv?.45:.06):(mv?.3*T.sc:.04);s.pos.y=H(s.pos.x,s.pos.z)+Math.abs(Math.sin(s.hop))*hh;if(s.A){s.pos.y=H(s.pos.x,s.pos.z);play(s.A,s.state==='graze'?(Math.hypot(s.tx-s.pos.x,s.tz-s.pos.z)>.6?'walk':'eat'):'run',s.state==='graze'?.8:1.2)}s.m.position.copy(s.pos);s.m.rotation.y=s.yaw;s.m.rotation.x=mv&&!T.zig&&!s.A?Math.sin(s.hop)*.1:0;s.m.rotation.z=s.hurtT>0?Math.sin(G.time*40)*.12:0}
 for(const f of FARMS){f.respawn=f.respawn.filter(t=>{if(G.time>t&&d2(P.pos,f)>55){const s=sheep.find(x=>x.f===f&&!x.alive);if(s)placeSheep(s);return false}return true})}}
 
 function moveTo(e,tx,tz,sp,dt,turn=8){const dx=tx-e.pos.x,dz=tz-e.pos.z,d=Math.hypot(dx,dz);if(d<.3)return d;e.yaw+=angDiff(e.yaw,Math.atan2(dx,dz))*Math.min(1,dt*turn);const st=Math.min(d,sp*dt);e.pos.x+=Math.sin(e.yaw)*st;e.pos.z+=Math.cos(e.yaw)*st;pushOut(e.pos,.4);return d}
@@ -614,7 +641,7 @@ const range=(26+G.menace*3)*detectMul(near&&near.me);if(nd<range&&d2(near.pos,f)
 else if(d.state==='chase'){if(!near||d2(near.pos,f)>f.r+90){d.state='patrol';continue}sp=11.2+G.menace*.5;moveTo(d,near.pos.x,near.pos.z,sp,dt,10);d.barkT-=dt;if(d.barkT<=0){d.barkT=R(1,2.5);sBark(d.pos)}
 if(nd<1.5*(near.me?P.size:1)+.3&&d.cd<=0){d.cd=1.1;if(near.me)hurt(9+G.menace*1.5,d.pos);else{const p=near.pk;const dir=V(p.pos.x-d.pos.x,0,p.pos.z-d.pos.z).normalize();p.pos.addScaledVector(dir,3);p.state='follow';p.tgt=null}}}
 else if(d.state==='flee'){d.t-=dt;sp=9;moveTo(d,f.hx,f.hz,sp,dt);if(d.t<=0){d.state='patrol';d.hp=3}}
-d.ph+=dt*sp*1.8;d.pos.y=H(d.pos.x,d.pos.z)+(sp>6?Math.abs(Math.sin(d.ph))*.18:0);d.m.position.copy(d.pos);d.m.rotation.y=d.yaw}}
+d.ph+=dt*sp*1.8;d.pos.y=H(d.pos.x,d.pos.z)+(sp>6?Math.abs(Math.sin(d.ph))*.18:0);if(d.A){d.pos.y=H(d.pos.x,d.pos.z);play(d.A,sp>6?'run':sp>.5?'walk':'idle',sp>6?1.2:1)}d.m.position.copy(d.pos);d.m.rotation.y=d.yaw}}
 
 function updFarmers(dt){const want=1+Math.floor(G.menace/2.5);
 for(const f of FARMS){let i=0;for(const p of farmers){if(p.f!==f||p.battue)continue;i++;if(i<=want&&(p.state==='home'||p.state==='off')){p.state='patrol';p.pos.set(f.hx+R(-3,3),0,f.hz+R(-3,3));p.g.visible=true;p.t=0}}}
@@ -627,7 +654,7 @@ else{sp=p.battue?6.6:6;moveTo(p,P.pos.x,P.pos.z,dP>1.6?sp:0,dt,6);
 if(dP<2.2*P.size&&p.cd<=0){p.cd=1.3;hurt(16+G.menace*2,p.pos);burst(V(P.pos.x,P.pos.y+1.2,P.pos.z),0xff8a30,12,5,.5,.6)}
 if(p.battue){p.life-=dt;if(p.life<=0||dP>150){p.battue=false;p.state='off';p.g.visible=false}}
 else if(d2(P.pos,f)>f.r+70){p.state='patrol';p.t=0}}
-f.alarm-=dt;p.ph+=dt*sp*2;p.pos.y=H(p.pos.x,p.pos.z)+Math.abs(Math.sin(p.ph))*.06;p.g.position.copy(p.pos);p.g.rotation.y=p.yaw;
+f.alarm-=dt;p.ph+=dt*sp*2;p.pos.y=H(p.pos.x,p.pos.z)+Math.abs(Math.sin(p.ph))*.06;if(p.A){p.pos.y=H(p.pos.x,p.pos.z);play(p.A,sp>4?'run':sp>.5?'walk':'idle')}p.g.position.copy(p.pos);p.g.rotation.y=p.yaw;
 p.arm.rotation.x=p.state==='alert'||p.state==='hunt'?-1.2+Math.sin(G.time*9)*.5:-.3;p.gl.material.opacity=.7+Math.sin(G.time*20+p.ph)*.2}
 for(const f of FARMS)f.alarm=Math.max(0,f.alarm-dt)}
 
@@ -678,6 +705,7 @@ G.tipT-=dt;if(G.tipT<=0&&G.tips<4){const T=MOBILE?['Joystick à gauche pour cour
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+for(const A of MIX)if(A.root.visible&&A.root.parent)A.mixer.update(dt);
 if(G.state==='play'){G.time+=dt;updatePlayer(dt);updSheep(dt);updDogs(dt);updFarmers(dt);updPack(dt);updWorld(dt);updParts(dt);hud(dt);G.saveT-=dt;if(G.saveT<=0){G.saveT=10;save()}}
 else if(G.state==='title'){G.time+=dt;camYaw+=dt*.05;animWolf(W,dt,0,{snarl:true});updWorld(0)}
 if(G.state!=='title'||true)updCamera(G.state==='play'?dt:dt);
@@ -689,7 +717,7 @@ for(let i=packW.length;i<P.pack;i++)mkPack(i);buildDenDeco(P.up.taniere);
 $('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');
 G.state='play';G.tipT=1.5;audio();sHowl();toast('La pleine lune se lève. La chasse commence…','gold')}
 
-function boot(){W=buildWolf(PAL.main,MOBILE?4:6);W.root.traverse(o=>{if(o.isMesh&&o.material===smoothMat)o.castShadow=true});scene.add(W.root);
+async function boot(){await loadModels((a,b)=>{$('play').textContent=`Chargement des modèles ${a}/${b}…`});spawnAll();W=makeWolf(PAL.main,MOBILE?4:6);scene.add(W.root);
 P.pos.set(DEN_IN.x+Math.sin(DEN.ang)*4,0,DEN_IN.z+Math.cos(DEN.ang)*4);P.pos.y=H(P.pos.x,P.pos.z);P.yaw=DEN.ang;camT.copy(P.pos);
 W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;
 const sv=loadSave();if(sv&&sv.lvl){$('newGame').classList.remove('hide');$('play').textContent=`Reprendre la chasse (niv. ${sv.lvl})`}else $('play').textContent='Commencer la chasse';
