@@ -1,13 +1,22 @@
-# Le Loup : la Terreur de la Forêt
+# Blood Wolf : la Terreur des Fermes
 
-Jeu web 3D (Three.js) de survie en monde ouvert : tu incarnes un grand loup gris aux yeux jaunes.
+Jeu de survie 3D en monde ouvert (Three.js), jouable dans le navigateur sur ordinateur et téléphone.
+Tu incarnes un loup gris sauvage qui chasse les animaux des fermes et des forêts pour survivre et devenir le prédateur dominant de la vallée.
 
-- Attaque les animaux des fermes pour les manger : poules, coqs, agneaux, moutons, béliers, veaux, vaches (plusieurs morsures pour les gros).
-- Échappe aux chiens de berger et aux fermiers armés de torches ; plus la menace monte, plus la défense s'organise (battues).
-- Chasse sous la pleine lune (trophées ×2), grandis à chaque niveau, améliore ta tanière et recrute ta meute.
-- Jouable sur ordinateur (ZQSD/flèches, Maj, C, Espace, clic/F, H, E) et sur téléphone (joystick + boutons).
+## Contenu
+- **5 zones reliées par des chemins** : forêt sombre (tanière), ferme (poulailler, granges, mare, enclos), pâturages (bergerie, troupeaux), grand élevage (vaches, silos), montagnes enneigées (loups rivaux, alpha noir, ours).
+- **13 espèces** : poule, coq, canard, lapin, agneau, mouton, bélier, chèvre, cheval, vache, veau, cerf, sanglier — chacune avec sa vitesse, sa peur, sa défense (charge, ruade, coups de bec) et son refuge (poulailler, bergerie, mare).
+- **Chiens de berger et de garde, fermiers** qui patrouillent, sonnent l'alerte et attaquent avec torche ou fourche ; la défense se renforce quand tu chasses dans une zone.
+- **Loup** : marche, course, sprint, discrétion (accroupi, caché dans les hautes herbes), saut, bond sur la proie, morsures en combo, attaque féroce, grognement, hurlement à la lune, manger, dormir, se relever.
+- **4 jauges** : santé, faim, endurance, puissance. Expérience, niveaux et 6 compétences.
+- **10 missions** + 3 défis quotidiens, territoires à conquérir, tanière à agrandir, meute à recruter.
+- **Jour/nuit** (lever, journée, coucher, nuit, pleine lune) et **météo** (pluie, orage, brouillard).
+- Sang stylisé (gouttes et traces temporaires), sans mutilation.
+- 3 niveaux de qualité graphique (Bas / Moyen / Élevé).
 
-Fichier unique `index.html` (+ `loup.jpg` pour l'écran titre). Three.js est chargé depuis jsDelivr.
+## Structure
+- `index.html` — interface, menus, commandes tactiles
+- `js/core.js` outils et état · `js/world.js` monde, ciel, météo · `js/models.js` loup et animaux · `js/ai.js` comportements · `js/player.js` loup du joueur et caméra · `js/game.js` progression, missions, sauvegarde · `js/fx.js` effets et sons · `js/main.js` démarrage et boucle
+- `tex/` textures (Gemini) · `models/` modèles .glb facultatifs (voir `models/LISEZMOI.md`)
 
-## Modèles réalistes
-Voir `models/LISEZMOI.md` : chaque fichier `.glb` déposé dans `models/` remplace automatiquement le modèle dessiné en code.
+Aucune étape de compilation : la page se sert telle quelle (Vercel, GitHub Pages…).

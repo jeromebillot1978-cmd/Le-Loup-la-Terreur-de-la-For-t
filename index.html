@@ -2,20 +2,19 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Le Loup : la Terreur de la Forêt</title>
-<meta name="claude:search" content="Jeu de survie en 3D où l'on incarne un grand loup gris aux yeux jaunes dans une forêt nocturne sous la pleine lune. On attaque les moutons, vaches, poules et coqs des fermes pour les manger, on échappe aux chiens de berger et aux fermiers armés de torches, on grandit, on améliore sa tanière et on forme sa meute. Jouable au clavier et à la souris ou au tactile sur téléphone, dans l'esprit d'un simulateur de loup en monde ouvert.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blood Wolf : la Terreur des Fermes</title>
+<meta name="claude:search" content="Jeu de survie 3D en monde ouvert où l'on incarne un loup gris sauvage qui chasse les animaux des fermes et des forêts : poules, moutons, vaches, cerfs, sangliers. Chiens de garde, fermiers qui donnent l'alerte, loups rivaux et ours dans les montagnes, missions, jour et nuit, pluie et orage. Jouable au clavier et à la souris ou au tactile sur téléphone, dans l'esprit d'un simulateur de loup sombre et réaliste.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#eef2f8;--dim:#a9b4c8;--panel:rgba(9,14,27,.82);--gold:#f2c230;--red:#d9472f;--sky:#8fb4ff;--line:rgba(255,255,255,.14)}
+:root{--ink:#eef0f4;--dim:#a7adba;--panel:rgba(8,10,16,.8);--red:#b3121b;--red2:#e0392b;--gold:#f2c230;--line:rgba(255,255,255,.13)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#070b14;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer;border:0}
-button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.05}h1,h2{font-family:Cinzel,Georgia,serif}
 .hide{display:none!important}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -23,709 +22,118 @@ h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
 <canvas id="c"></canvas>
 
 <style>
-#title{position:fixed;inset:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);background:#0a1120}
-#title .art{background:url(loup.jpg) center/cover no-repeat;position:relative}
-#title .art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a1120 0%,rgba(10,17,32,0) 35%)}
-#title .txt{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:40px clamp(20px,5vw,64px)}
-#title h1{font-size:clamp(34px,5vw,58px);font-weight:900;letter-spacing:.01em}
-#title h1 small{display:block;font-size:.45em;color:var(--gold);font-weight:700;margin-bottom:8px}
-#title p{margin:0;color:var(--dim);max-width:46ch}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
-.big{background:var(--gold);color:#1a1405;font-weight:800;padding:14px 26px;border-radius:12px;font-size:18px;min-height:48px}
-.big:disabled{opacity:.5;cursor:wait}
-.ghost{background:transparent;border:1px solid var(--line);padding:12px 18px;border-radius:12px;color:var(--ink);min-height:48px}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;color:var(--dim);max-width:440px}
-.keys b{color:var(--ink);font-weight:600}
-@media(max-width:760px){#title{grid-template-columns:1fr;grid-template-rows:46vh 1fr}#title .art::after{background:linear-gradient(0deg,#0a1120 0%,rgba(10,17,32,0) 40%)}#title .txt{justify-content:flex-start;padding-top:8px}.keys{display:none}}
+#title{position:fixed;inset:0;z-index:30;background:#05070c url(tex/titre.jpg) center/cover no-repeat;display:flex;align-items:center}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,12,.94) 0%,rgba(5,7,12,.6) 40%,rgba(5,7,12,0) 70%)}
+#title .txt{position:relative;padding:32px clamp(20px,6vw,80px);max-width:640px;display:grid;gap:18px}
+#title h1{font-size:clamp(46px,8vw,92px);font-weight:900;letter-spacing:.02em;color:#f3efe8;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+#title h1 span{display:block;color:var(--red2);font-size:.34em;letter-spacing:.12em;margin-top:8px}
+#title p{margin:0;color:#c8ccd6;max-width:48ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.big{background:var(--red);color:#fff;font-weight:800;padding:14px 26px;border-radius:12px;font-size:18px;min-height:50px;box-shadow:0 8px 30px rgba(179,18,27,.4)}
+.big:disabled{opacity:.6;cursor:wait}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);padding:12px 18px;border-radius:12px;min-height:48px}
+.q{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+.qbtn{padding:8px 12px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid var(--line);min-height:40px}.qbtn.on{background:var(--gold);color:#1a1405;font-weight:800}
+@media(max-width:700px){#title{align-items:flex-end}#title::before{background:linear-gradient(0deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.5) 55%,rgba(5,7,12,0) 80%)}#title .txt{padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
 </style>
 <section id="title">
-  <div class="art" role="img" aria-label="Le grand loup gris sous la pleine lune"></div>
   <div class="txt">
-    <h1><small>Survie en monde ouvert</small>Le Loup&nbsp;: la Terreur de la Forêt</h1>
-    <p>Tu n'es pas le héros. Tu es le prédateur. Attaque les animaux des fermes pour te nourrir : moutons, béliers, vaches, veaux, poules et coqs. Chasse sous la pleine lune, sème les chiens, fuis les torches des fermiers, grandis et forme ta meute.</p>
-    <div class="keys" id="keysPc">
-      <b>ZQSD / flèches</b><span>se déplacer</span>
-      <b>Maj</b><span>sprint</span>
-      <b>C</b><span>ramper (plus discret)</span>
-      <b>Espace</b><span>bondir sur une proie</span>
-      <b>Clic / F</b><span>mordre</span>
-      <b>H</b><span>hurler (révèle les troupeaux)</span>
-      <b>E</b><span>entrer dans la tanière</span>
-      <b>Glisser la souris</b><span>tourner la caméra · molette : zoom</span>
-    </div>
-    <div class="cta">
-      <button class="big" id="play" disabled>Chargement…</button>
-      <button class="ghost hide" id="newGame">Nouvelle partie</button>
-    </div>
+    <h1>Blood Wolf<span>La Terreur des Fermes</span></h1>
+    <p>Tu n'es pas un loup gentil. Traque, approche dans les hautes herbes, bondis et dévore. Fuis les chiens et les torches, affronte les loups rivaux, forme ta meute et deviens le prédateur dominant de la vallée.</p>
+    <div class="cta"><button class="big" id="play" disabled>Chargement…</button><button class="ghost hide" id="newGame">Nouvelle partie</button></div>
+    <div class="q">Qualité graphique : <button class="qbtn" data-q="bas">Bas</button><button class="qbtn" data-q="moyen">Moyen</button><button class="qbtn" data-q="eleve">Élevé</button></div>
   </div>
 </section>
 
 <style>
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
 .pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
-#stats{position:absolute;left:max(12px,env(safe-area-inset-left));top:12px;padding:10px 12px;width:min(260px,46vw);display:grid;gap:6px}
-.lv{display:flex;align-items:center;gap:10px;font-weight:800}
-.lv span{font-family:Cinzel,serif;color:var(--gold);font-size:18px}
-.bar{height:9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
-.bar i{display:block;height:100%;width:50%;border-radius:9px;transition:width .15s}
+#stats{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 12px;width:min(250px,44vw);display:grid;gap:5px}
+.lv{display:flex;align-items:center;gap:10px}.lv b{font-family:Cinzel,serif;color:var(--gold);font-size:18px}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:8px;transition:width .15s}
 .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:-3px}
-#hp i{background:var(--red)}#en i{background:var(--gold)}#st i{background:var(--sky)}#xp{height:4px}#xp i{background:#fff}
-#top{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:8px 14px;display:flex;gap:16px;align-items:center;font-size:14px;white-space:nowrap}
-#menace{display:flex;gap:4px;align-items:center}
-#menace s{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.15);text-decoration:none}
-#menace s.on{background:var(--red);box-shadow:0 0 8px var(--red)}
-#top b{color:var(--gold)}
-#map{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;width:150px;height:150px;border-radius:50%;border:2px solid var(--line);background:rgba(9,14,27,.7)}
-#timeL{position:absolute;right:max(12px,env(safe-area-inset-right));top:170px;font-size:12px;color:var(--dim);width:150px;text-align:center}
-#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,520px)}
-#toast div{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:600;text-align:center;animation:tin .3s}
-#toast div.warn{border-color:var(--red);color:#ffd2c8}
-#toast div.gold{border-color:var(--gold);color:#ffe7a1}
+#hpB i{background:#d6362a}#foodB i{background:#e08a2a}#stB i{background:#7fb0ff}#pwB i{background:linear-gradient(90deg,#8a1a2a,#f2c230)}#xpB{height:4px}#xpB i{background:#fff}
+#mission{position:absolute;left:max(12px,env(safe-area-inset-left));top:210px;width:min(250px,44vw);padding:10px 12px}
+#mission small{display:block;color:var(--gold);font-size:11px;letter-spacing:.06em}#mT{font-weight:800}#mD{font-size:13px;color:var(--dim);line-height:1.35}#mP{font-weight:800;color:var(--gold)}
+#top{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 14px;display:flex;gap:14px;align-items:center;font-size:13px;white-space:nowrap}
+#menace{display:flex;gap:4px}#menace s{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);text-decoration:none}#menace s.on{background:var(--red2);box-shadow:0 0 8px var(--red2)}
+#detect{font-weight:800}#detect.ok{color:#7ee08a}#detect.mid{color:var(--gold)}#detect.red{color:#ff5a48}#top b{color:var(--gold)}
+#map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%;border:2px solid var(--line);background:rgba(8,10,16,.7)}
+#zinfo{position:absolute;right:max(12px,env(safe-area-inset-right));top:182px;width:160px;text-align:center;font-size:12px;color:var(--dim)}#zN{display:block;color:var(--ink);font-weight:800;font-size:13px}
+#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:236px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,540px)}
+#toast div{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:600;text-align:center;animation:tin .3s}#toast .warn{border-color:var(--red2);color:#ffd0c8}#toast .gold{border-color:var(--gold);color:#ffe7a1}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
-#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);pointer-events:auto;background:var(--gold);color:#1a1405;font-weight:800;padding:12px 20px;border-radius:12px}
-#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:13px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
-#flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,30,20,.55));opacity:0;transition:opacity .25s}
-#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:196px;display:flex;gap:6px;pointer-events:auto}
-#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
-@media(max-width:640px){#top{top:auto;bottom:calc(180px + env(safe-area-inset-bottom));font-size:12px;gap:10px}#map{width:104px;height:104px}#timeL{top:120px;width:auto;white-space:nowrap;font-size:11px}#sys{top:142px}#stats{width:min(210px,50vw)}#hint{display:none}}
+#prompt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);pointer-events:auto;background:var(--gold);color:#1a1405;font-weight:800;padding:12px 20px;border-radius:12px}
+#flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(150,10,10,.6));opacity:0;transition:opacity .3s}
+#keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
+body.touch #keys{display:none}
+@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:128px;width:110px;font-size:10px}#sys{top:170px}#mission{top:182px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#toast{top:auto;bottom:calc(300px + env(safe-area-inset-bottom));width:min(92vw,360px);font-size:13px}#prompt{bottom:calc(240px + env(safe-area-inset-bottom));left:12px;transform:none}#top{top:auto;left:12px;transform:none;bottom:calc(222px + env(safe-area-inset-bottom));font-size:11px;gap:8px}#stats{width:min(190px,50vw);gap:3px}}
 </style>
 <div id="hud" class="hide">
   <div id="flash"></div>
   <div id="stats" class="pane">
-    <div class="lv"><span id="lvl">Niv. 1</span><div class="bar" id="xp" style="flex:1"><i></i></div></div>
-    <div class="lab"><span>Vie</span><span id="hpN"></span></div><div class="bar" id="hp"><i></i></div>
-    <div class="lab"><span>Énergie</span><span id="enN"></span></div><div class="bar" id="en"><i></i></div>
-    <div class="lab"><span>Endurance</span></div><div class="bar" id="st"><i></i></div>
+    <div class="lv"><b id="lvl">Niv. 1</b><div class="bar" id="xpB" style="flex:1"><i></i></div></div>
+    <div class="lab"><span>Santé</span></div><div class="bar" id="hpB"><i></i></div>
+    <div class="lab"><span>Faim</span></div><div class="bar" id="foodB"><i></i></div>
+    <div class="lab"><span>Endurance</span></div><div class="bar" id="stB"><i></i></div>
+    <div class="lab"><span>Puissance</span></div><div class="bar" id="pwB"><i></i></div>
   </div>
-  <div id="top" class="pane"><span>Menace</span><span id="menace"><s></s><s></s><s></s><s></s><s></s></span><span>Trophées <b id="bones">0</b></span><span>Proies <b id="kills">0</b></span></div>
-  <canvas id="map" width="300" height="300"></canvas>
-  <div id="timeL"></div>
+  <div id="mission" class="pane"><small>MISSION</small><div id="mT"></div><div id="mD"></div><div id="mP"></div></div>
+  <div id="top" class="pane"><span id="detect">Visible</span><span>Menace</span><span id="menace"><s></s><s></s><s></s><s></s><s></s></span><span>Trophées <b id="bones">0</b></span></div>
+  <canvas id="map" width="320" height="320"></canvas>
+  <div id="zinfo"><span id="zN"></span><span id="envL"></span></div>
   <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
   <div id="toast"></div>
   <button id="prompt" class="hide">Entrer dans la tanière (E)</button>
-  <div id="hint">ZQSD bouger · Maj sprint · C ramper · Espace bondir · Clic mordre · H hurler · E tanière</div>
+  <div id="keys">ZQSD bouger · Maj sprint · Alt marcher · C ramper · Espace sauter/bondir · Clic mordre · R féroce · G grogner · H hurler · X dormir · E tanière</div>
 </div>
 
 <style>
 #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
-#joy{position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
-#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(242,194,48,.7)}
-#pads{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:64px 64px;gap:10px;pointer-events:auto}
-#pads button{border-radius:50%;background:rgba(9,14,27,.72);border:2px solid var(--line);font-size:12px;font-weight:800;touch-action:none}
+#joy{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(242,194,48,.7)}
+#pads{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,58px);grid-auto-rows:58px;gap:8px;pointer-events:auto}
+#pads button{border-radius:50%;background:rgba(8,10,16,.75);border:2px solid var(--line);font-size:11px;font-weight:800;touch-action:none;line-height:1.1}
 #pads button.on{border-color:var(--gold);color:var(--gold)}
-#pads #tBite{grid-column:3;grid-row:1/3;width:84px;height:84px;align-self:center;background:rgba(217,71,47,.8);border-color:#ffb3a3;font-size:14px}
+#pads .atk{grid-column:3;grid-row:2/4;width:80px;height:80px;align-self:center;justify-self:center;background:rgba(179,18,27,.85);border-color:#ff9a8a;font-size:13px}
 </style>
-<div id="touch" class="hide">
-  <div id="joy" class="hide"><div id="knob"></div></div>
+<div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
   <div id="pads">
-    <button id="tHowl">Hurler</button><button id="tJump">Bondir</button><button id="tBite">Mordre</button>
-    <button id="tStalk">Ramper</button><button id="tSprint">Sprint</button>
+    <button data-a="howl">Hurler</button><button data-a="growl">Grogner</button><button data-a="use">E</button>
+    <button data-a="feroce">Féroce</button><button data-a="jump">Bondir</button><button data-a="bite" class="atk">Mordre</button>
+    <button data-a="stealth" id="bStealth">Ramper</button><button data-a="sprint" id="bSprint">Sprint</button>
   </div>
 </div>
 
 <style>
-.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(4,7,14,.66);padding:16px}
-.card{width:min(640px,100%);max-height:92vh;overflow:auto;padding:22px;border-radius:18px;background:#0e1628;border:1px solid var(--line)}
-.card h2{font-size:30px;margin-bottom:6px}
-.card p{color:var(--dim);margin:0 0 14px}
-.res{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px;font-weight:600}.res b{color:var(--gold)}
-.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.up h3{margin:0;font-size:17px}.up small{color:var(--dim);display:block}
-.pips{display:flex;gap:3px;margin-top:4px}.pips i{width:16px;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}.pips i.on{background:var(--gold)}
-.up button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 14px;border-radius:10px;min-height:44px;white-space:nowrap}
-.up button:disabled{background:#3a4256;color:#8c95a8;cursor:default}
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,4,8,.7);padding:14px}
+.card{width:min(680px,100%);max-height:92vh;overflow:auto;padding:22px;border-radius:18px;background:#0c0f17;border:1px solid var(--line)}
+.card h2{font-size:30px;margin-bottom:6px}.card>p{color:var(--dim);margin:0 0 12px}
+.res{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-weight:600;font-size:14px}.res b{color:var(--gold)}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}#tabs button{padding:9px 14px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);min-height:42px}#tabs button.on{background:var(--red);border-color:var(--red)}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.up h3{font-size:16px}.up small{color:var(--dim);display:block}
+.pips{display:flex;gap:3px;margin-top:5px}.pips i{width:16px;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}.pips i.on{background:var(--gold)}
+.up button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 14px;border-radius:10px;min-height:44px;white-space:nowrap}.up button:disabled{background:#2e3444;color:#8a93a6;cursor:default}
+.ms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.ms small{grid-column:1;color:var(--dim)}.ms span{grid-row:1/3;grid-column:2;font-weight:800;color:var(--dim)}.ms.cur span{color:var(--gold)}.ms.done b,.ms.done span{color:#7ee08a}.ms .bar{grid-column:1}
+.sub{margin:16px 0 4px;font-size:18px;font-family:Cinzel,serif}.note{color:var(--dim);font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 </style>
-<div id="den" class="modal hide">
-  <div class="card">
-    <h2>La Tanière</h2>
-    <p>Ici tu es à l'abri. Dépense tes trophées de chasse pour devenir plus redoutable.</p>
-    <div class="res"><span>Trophées <b id="dBones">0</b></span><span>Niveau <b id="dLvl">1</b></span><span>Meute <b id="dPack">0</b></span></div>
-    <div id="ups"></div>
-    <div class="row"><button class="big" id="sleep">Dormir jusqu'à la nuit</button><button class="ghost" id="leave">Ressortir chasser</button></div>
-  </div>
-</div>
-<div id="pause" class="modal hide"><div class="card"><h2>Pause</h2><p>La forêt retient son souffle.</p><div class="row"><button class="big" id="resume">Reprendre</button></div></div></div>
+<div id="den" class="modal hide"><div class="card">
+  <h2>La Tanière</h2><p>Ici tu es à l'abri. Dors pour soigner tes blessures et sauvegarder.</p>
+  <div class="res" id="dRes"></div>
+  <div id="tabs"><button data-t="skills">Compétences</button><button data-t="pack">Meute</button><button data-t="missions">Missions</button><button data-t="terr">Territoires</button></div>
+  <div id="dBody"></div>
+  <div class="row"><button class="big" id="sleepBtn">Dormir</button><button class="ghost" id="leave">Ressortir chasser</button></div>
+</div></div>
+<div id="pause" class="modal hide"><div class="card"><h2>Pause</h2><p>La forêt retient son souffle.</p>
+  <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="bas">Bas</button><button class="qbtn" data-q="moyen">Moyen</button><button class="qbtn" data-q="eleve">Élevé</button></div>
+  <p class="note" style="margin-top:14px">Ordinateur : ZQSD déplacement · souris caméra · clic gauche attaque · Espace saut (en courant : bond sur la proie) · Maj sprint · Alt marcher · C discrétion · H hurlement · G grognement · R attaque féroce · X dormir · E interaction.<br>Téléphone : joystick à gauche, glisser à droite pour la caméra, boutons à droite.</p>
+  <div class="row"><button class="big" id="resume">Reprendre</button></div></div></div>
 <div id="dead" class="modal hide"><div class="card"><h2>Le loup s'effondre…</h2><p id="deadTxt"></p><div class="row"><button class="big" id="respawn">Se relever à la tanière</button></div></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">
-import * as THREE from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-
-const $=id=>document.getElementById(id);
-const MOBILE=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const rand=mulberry32(1978);
-const R=(a,b)=>a+rand()*(b-a);
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const lerp=(a,b,t)=>a+(b-a)*t;
-const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
-const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d};
-const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-
-/* ---------- terrain ---------- */
-function hash2(x,z){const h=Math.sin(x*127.1+z*311.7)*43758.5453;return h-Math.floor(h)}
-function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,ux=fx*fx*(3-2*fx),uz=fz*fz*(3-2*fz);const a=hash2(ix,iz),b=hash2(ix+1,iz),c=hash2(ix,iz+1),d=hash2(ix+1,iz+1);return a+(b-a)*ux+(c-a)*uz+(a-b-c+d)*ux*uz}
-function fbm(x,z){let s=0,a=1,f=1,n=0;for(let i=0;i<4;i++){s+=vnoise(x*f,z*f)*a;n+=a;a*=.5;f*=2.03}return s/n}
-function rawH(x,z){const d=Math.hypot(x,z);let h=(fbm(x*.011+3,z*.011-7)-.5)*36+(fbm(x*.04,z*.04)-.5)*4;if(d>235)h+=(d-235)**2*.035;return h}
-const WORLD=272;
-const FARMS=[{x:125,z:70,r:30,ang:.5},{x:-150,z:120,r:28,ang:2.5},{x:45,z:-165,r:32,ang:-1.3}];
-const DEN={x:-60,z:-55,ang:.9};
-const FLATS=[];
-for(const f of FARMS){f.hx=f.x+Math.cos(f.ang)*(f.r+16);f.hz=f.z+Math.sin(f.ang)*(f.r+16);FLATS.push({x:(f.x+f.hx)/2,z:(f.z+f.hz)/2,r:f.r+14,h:rawH(f.x,f.z)})}
-FLATS.push({x:DEN.x,z:DEN.z,r:12,h:rawH(DEN.x,DEN.z)+1});
-function H(x,z){let h=rawH(x,z);for(const f of FLATS){const d=Math.hypot(x-f.x,z-f.z);if(d<f.r+30){const k=d<f.r?1:1-(d-f.r)/30,s=k*k*(3-2*k);h+=(f.h-h)*s}}return h}
-
-/* ---------- renderer ---------- */
-const canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!MOBILE,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,MOBILE?1.4:2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1500);
-const SKY_N=new THREE.Color('#0d1628'),SKY_D=new THREE.Color('#7f9cc0');
-scene.background=SKY_N.clone();
-scene.fog=new THREE.Fog(SKY_N.getHex(),22,320);
-const hemi=new THREE.HemisphereLight(0x3d5080,0x0a0e18,1.0);scene.add(hemi);
-const keyL=new THREE.DirectionalLight(0xbfd0ff,1.7);
-keyL.castShadow=true;keyL.shadow.mapSize.set(MOBILE?1024:2048,MOBILE?1024:2048);
-Object.assign(keyL.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:220});
-keyL.shadow.bias=-.0006;keyL.shadow.normalBias=.04;
-scene.add(keyL,keyL.target);
-const MOON_DIR=V(.25,.42,-.87).normalize(),SUN_DIR=V(-.5,.75,.3).normalize();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-
-function ctex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
-const moonTex=ctex(256,256,(g,w)=>{const r=w/2;const gr=g.createRadialGradient(r,r,r*.2,r,r,r*.62);gr.addColorStop(0,'#f6f8fb');gr.addColorStop(1,'#d8dde6');g.fillStyle=gr;g.beginPath();g.arc(r,r,r*.6,0,7);g.fill();const rr=mulberry32(7);for(let i=0;i<26;i++){const a=rr()*6.28,d=rr()*r*.5,s=4+rr()*16;g.fillStyle=`rgba(150,158,172,${.25+rr()*.3})`;g.beginPath();g.arc(r+Math.cos(a)*d,r+Math.sin(a)*d,s,0,7);g.fill()}});
-const glowTex=ctex(128,128,(g,w)=>{const r=w/2,gr=g.createRadialGradient(r,r,0,r,r,r);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)});
-const dotTex=ctex(64,64,(g,w)=>{const r=w/2,gr=g.createRadialGradient(r,r,0,r,r,r);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.6,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)});
-const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,fog:false,depthWrite:false,transparent:true}));moon.scale.set(120,120,1);
-const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,fog:false,depthWrite:false,transparent:true,opacity:.35,color:0xbcd0ff,blending:THREE.AdditiveBlending}));halo.scale.set(420,420,1);
-moon.renderOrder=halo.renderOrder=-1;scene.add(halo,moon);
-const starG=new THREE.BufferGeometry(),sp=[];for(let i=0;i<1400;i++){const a=rand()*6.28,e=Math.asin(rand()*.95+.05);sp.push(Math.cos(a)*Math.cos(e)*700,Math.sin(e)*700,Math.sin(a)*Math.cos(e)*700)}
-starG.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-const stars=new THREE.Points(starG,new THREE.PointsMaterial({size:1.6,sizeAttenuation:false,color:0xdfe8ff,fog:false,transparent:true,depthWrite:false}));scene.add(stars);
-
-/* ---------- geometry helpers ---------- */
-function vc(geo,hex,j=.06){const g=geo.index?geo.toNonIndexed():geo;const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const r=1+(rand()-.5)*j*2;a[i*3]=c.r*r;a[i*3+1]=c.g*r;a[i*3+2]=c.b*r}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
-function grad(geo,stops,axis='y',j=.07){const ai={x:0,y:1,z:2}[axis];geo.computeBoundingBox();const bb=geo.boundingBox,mn=bb.min.getComponent(ai),mx=bb.max.getComponent(ai),p=geo.attributes.position,n=p.count,a=new Float32Array(n*3),cs=stops.map(s=>[s[0],new THREE.Color(s[1])]),c=new THREE.Color();
-for(let i=0;i<n;i++){const t=(p.getComponent(i,ai)-mn)/(mx-mn||1);let k=0;while(k<cs.length-2&&t>cs[k+1][0])k++;const[t0,c0]=cs[k],[t1,c1]=cs[k+1];let u=clamp((t-t0)/(t1-t0||1),0,1);u=u*u*(3-2*u);c.copy(c0).lerp(c1,u);const r=1+(hash2(i*.37,n*.11)-.5)*j*2;a[i*3]=c.r*r;a[i*3+1]=c.g*r;a[i*3+2]=c.b*r}
-geo.setAttribute('color',new THREE.BufferAttribute(a,3));return geo}
-const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});
-const smoothMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
-
-/* ---------- ground ---------- */
-const TS=640,TN=MOBILE?150:210;
-const tg=new THREE.PlaneGeometry(TS,TS,TN,TN);tg.rotateX(-Math.PI/2);
-{const p=tg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i)));tg.computeVertexNormals();
-const nm=tg.attributes.normal,col=new Float32Array(p.count*3),c=new THREE.Color(),g1=new THREE.Color('#34502a'),g2=new THREE.Color('#25391f'),mead=new THREE.Color('#5c7a38'),dirt=new THREE.Color('#4a3e2e'),rock=new THREE.Color('#6b6d6c'),snow=new THREE.Color('#c8d2e2');
-for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=p.getY(i),sl=1-nm.getY(i);c.copy(g1).lerp(g2,fbm(x*.05,z*.05));
-for(const f of FARMS){const d=Math.hypot(x-f.x,z-f.z);if(d<f.r+6)c.lerp(mead,clamp((f.r+6-d)/8,0,1)*.8)}
-const dd=Math.hypot(x-DEN.x,z-DEN.z);if(dd<16)c.lerp(dirt,clamp((16-dd)/8,0,1)*.8);
-c.lerp(rock,clamp((sl-.18)*3.5,0,1));if(y>30)c.lerp(snow,clamp((y-30)/25,0,1));
-col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}tg.setAttribute('color',new THREE.BufferAttribute(col,3))}
-const ground=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
-
-/* distant mountains */
-{const parts=[];for(let i=0;i<54;i++){const a=i/54*6.28+R(-.05,.05),r=R(380,520),h=R(90,200),g=new THREE.ConeGeometry(R(60,110),h,7,4);g.translate(0,h/2-20,0);grad(g,[[0,'#141c2c'],[.62,'#2a3448'],[.74,'#aab6cc'],[1,'#e4ebf5']],'y',.05);g.rotateY(rand()*6);g.translate(Math.cos(a)*r,0,Math.sin(a)*r);parts.push(g.index?g.toNonIndexed():g)}
-const m=new THREE.Mesh(mergeGeometries(parts),new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,fog:false}));scene.add(m)}
-
-/* colliders grid */
-const GRID=new Map(),CS=8;
-function addCol(x,z,r){const k=Math.floor(x/CS)+','+Math.floor(z/CS);if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push([x,z,r])}
-function pushOut(p,rad){const cx=Math.floor(p.x/CS),cz=Math.floor(p.z/CS);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=GRID.get((cx+i)+','+(cz+j));if(!a)continue;for(const c of a){const dx=p.x-c[0],dz=p.z-c[1],d=Math.hypot(dx,dz),m=c[2]+rad;if(d<m&&d>1e-4){p.x=c[0]+dx/d*m;p.z=c[1]+dz/d*m}}}}
-function blocked(x,z,pad){for(const f of FARMS){if(Math.hypot(x-f.x,z-f.z)<f.r+pad)return true;if(Math.hypot(x-f.hx,z-f.hz)<16+pad*.4)return true}if(Math.hypot(x-DEN.x,z-DEN.z)<14+pad*.5)return true;return false}
-
-/* trees */
-{const N=MOBILE?1300:2000,trunkG=new THREE.CylinderGeometry(.16,.3,2.4,6);trunkG.translate(0,1.2,0);vc(trunkG,'#3b2c22');
-const tiers=[[2.3,3.4,2.2],[1.8,3,3.9],[1.25,2.6,5.4],[.7,1.9,6.8]].map(([r,h,y])=>{const g=new THREE.ConeGeometry(r,h,8,1);g.translate(0,y+h/2,0);return g.toNonIndexed()});
-const fol=grad(mergeGeometries(tiers),[[0,'#13241b'],[.5,'#1d3526'],[1,'#2d4a35']],'y',.12);
-const tM=new THREE.InstancedMesh(vc(trunkG.toNonIndexed(),'#3b2c22'),vcMat,N),fM=new THREE.InstancedMesh(fol,vcMat,N);
-const m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=V(),p=V(),c=new THREE.Color();let n=0;
-for(let t=0;t<N*3&&n<N;t++){const a=rand()*6.28,r=Math.sqrt(rand())*WORLD;const x=Math.cos(a)*r,z=Math.sin(a)*r;
-const clump=fbm(x*.02+11,z*.02);if(clump<.42&&rand()<.7)continue;if(blocked(x,z,12))continue;if(Math.hypot(x-DEN.x+14,z-DEN.z+10)<6)continue;
-const sc=R(.75,1.6);p.set(x,H(x,z)-.2,z);q.setFromAxisAngle(V(0,1,0),rand()*6.28);s.set(sc*R(.9,1.1),sc*R(.9,1.25),sc*R(.9,1.1));m.compose(p,q,s);tM.setMatrixAt(n,m);fM.setMatrixAt(n,m);c.setHSL(R(.38,.45),R(.15,.35),R(.75,1.05));fM.setColorAt(n,c);addCol(x,z,.45*sc);n++}
-tM.count=fM.count=n;tM.castShadow=fM.castShadow=!MOBILE;fM.receiveShadow=true;scene.add(tM,fM)}
-
-/* rocks */
-const rockGeo=(()=>{const g=new THREE.IcosahedronGeometry(1,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=1+(hash2(p.getX(i)*3.1,p.getZ(i)*2.7+p.getY(i))-.5)*.35;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.75,p.getZ(i)*k)}g.computeVertexNormals();return grad(g,[[0,'#3e4246'],[.7,'#6e7276'],[1,'#7c8a6a']],'y',.12)})();
-{const N=260,M=new THREE.InstancedMesh(rockGeo,vcMat,N),m=new THREE.Matrix4(),q=new THREE.Quaternion();let n=0;
-for(let t=0;t<N*4&&n<N;t++){const a=rand()*6.28,r=Math.sqrt(rand())*WORLD,x=Math.cos(a)*r,z=Math.sin(a)*r;if(blocked(x,z,6))continue;const sc=rand()<.15?R(2,4.2):R(.35,1.4);q.setFromEuler(new THREE.Euler(R(-.2,.2),rand()*6.28,R(-.2,.2)));m.compose(V(x,H(x,z)-sc*.25,z),q,V(sc,sc,sc));M.setMatrixAt(n,m);if(sc>1)addCol(x,z,sc*.85);n++}
-M.count=n;M.castShadow=true;M.receiveShadow=true;scene.add(M)}
-
-/* grass */
-{const N=MOBILE?4000:9000,g=new THREE.ConeGeometry(.06,.6,3);g.translate(0,.3,0);const M=new THREE.InstancedMesh(vc(g,'#ffffff',0),new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),N),m=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
-for(let i=0;i<N;i++){const a=rand()*6.28,r=Math.sqrt(rand())*240,x=Math.cos(a)*r,z=Math.sin(a)*r,sc=R(.6,1.5);q.setFromEuler(new THREE.Euler(R(-.35,.35),rand()*6,R(-.35,.35)));m.compose(V(x,H(x,z),z),q,V(sc,sc*R(.7,1.4),sc));M.setMatrixAt(i,m);c.setHSL(R(.14,.3),R(.25,.4),R(.12,.22));M.setColorAt(i,c)}scene.add(M)}
-
-/* ---------- farms ---------- */
-const winMat=new THREE.MeshStandardMaterial({color:0x2a1c08,emissive:0xffb050,emissiveIntensity:1.4});
-function farmBuild(f){const gy=H(f.x,f.z),hy=H(f.hx,f.hz),parts=[];
-const add=(g,hex,x,y,z,ry=0)=>{g=vc(g,hex);g.rotateY(ry);g.translate(x,y,z);parts.push(g)};
-const face=Math.atan2(f.x-f.hx,f.z-f.hz);
-// house
-const hg=new THREE.Group();hg.position.set(f.hx,hy,f.hz);hg.rotation.y=face;
-const hp=[];const ha=(g,hex,x,y,z,ry=0)=>{g=vc(g,hex);g.rotateY(ry);g.translate(x,y,z);hp.push(g)};
-ha(new THREE.BoxGeometry(8,4.2,6),'#a79f90',0,2.1,0);
-const roof=new THREE.CylinderGeometry(4.6,4.6,9,3,1);roof.rotateZ(Math.PI/2);roof.scale(1,.55,1);ha(roof,'#6b2e22',0,5.4,0,0);
-ha(new THREE.BoxGeometry(.8,2.4,.8),'#5a5048',2.4,6.2,1);
-ha(new THREE.BoxGeometry(1.3,2.2,.2),'#3a2618',0,1.1,3.05);
-// barn
-ha(new THREE.BoxGeometry(7,5,9),'#7a2a20',-9,2.5,-1);const br=new THREE.CylinderGeometry(5.4,5.4,9.4,3,1);br.rotateX(Math.PI/2);br.rotateZ(Math.PI);br.scale(1,.5,1);ha(br,'#3d2a20',-9,6.4,-1);
-ha(new THREE.CylinderGeometry(.9,.9,1.4,10),'#c9a64a',4.5,.7,4.5);ha(new THREE.CylinderGeometry(.9,.9,1.4,10),'#c9a64a',6,.7,3.8);
-const hm=new THREE.Mesh(mergeGeometries(hp),vcMat);hm.castShadow=true;hm.receiveShadow=true;hg.add(hm);
-for(const [x,y,z] of [[-2.4,2.6,3.02],[2.4,2.6,3.02]]){const w=new THREE.Mesh(new THREE.PlaneGeometry(1.2,1.1),winMat);w.position.set(x,y,z);hg.add(w)}
-const lamp=new THREE.PointLight(0xffa850,14,34,1.6);lamp.position.set(0,3,6);hg.add(lamp);f.lamp=lamp;
-const lg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb060,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8}));lg.scale.set(5,5,1);lg.position.set(0,2.8,3.3);hg.add(lg);
-scene.add(hg);addCol(f.hx,f.hz,5.2);const bx=f.hx+Math.cos(face)*-9+0,bz=f.hz-Math.sin(face)*-9;addCol(f.hx-Math.cos(face)*9,f.hz+Math.sin(face)*9,5);
-// fence
-const segs=Math.round(f.r*2*Math.PI/3.2),postG=new THREE.BoxGeometry(.18,1.2,.18);postG.translate(0,.6,0);
-const PM=new THREE.InstancedMesh(vc(postG,'#5a4330'),vcMat,segs),RM=new THREE.InstancedMesh(vc(new THREE.BoxGeometry(.08,.12,1),'#6e553c'),vcMat,segs*2);
-const m=new THREE.Matrix4(),q=new THREE.Quaternion();let k=0;const gate=Math.atan2(f.hz-f.z,f.hx-f.x);
-for(let i=0;i<segs;i++){const a=i/segs*6.28,a2=(i+1)/segs*6.28,x=f.x+Math.cos(a)*f.r,z=f.z+Math.sin(a)*f.r,x2=f.x+Math.cos(a2)*f.r,z2=f.z+Math.sin(a2)*f.r;
-m.compose(V(x,H(x,z),z),q.identity(),V(1,1,1));PM.setMatrixAt(i,m);
-if(Math.abs(angDiff(a,gate))<.12){continue}
-const mx=(x+x2)/2,mz=(z+z2)/2,len=Math.hypot(x2-x,z2-z),yy=H(mx,mz);q.setFromAxisAngle(V(0,1,0),Math.atan2(x2-x,z2-z));
-for(const hh of [.45,.95]){m.compose(V(mx,yy+hh,mz),q,V(1,1,len));RM.setMatrixAt(k++,m)}}
-RM.count=k;PM.castShadow=RM.castShadow=!MOBILE;scene.add(PM,RM)}
-FARMS.forEach(farmBuild);
-
-/* ---------- den ---------- */
-const denG=new THREE.Group();denG.position.set(DEN.x,H(DEN.x,DEN.z),DEN.z);denG.rotation.y=DEN.ang;scene.add(denG);
-const DEN_IN=V(DEN.x+Math.sin(DEN.ang)*7,0,DEN.z+Math.cos(DEN.ang)*7);
-{const parts=[];for(let i=0;i<16;i++){const a=-Math.PI*.85+i/15*Math.PI*1.7,r=R(4,5.5),g=rockGeo.clone();const s=R(1.6,3);g.scale(s,s*R(.9,1.5),s);g.translate(Math.sin(a)*r,s*.6,Math.cos(a)*r-1);parts.push(g)}
-for(let i=0;i<5;i++){const g=rockGeo.clone();const s=R(2.4,3.2);g.scale(s,s*.8,s);g.translate(R(-3,3),5+R(0,1.5),R(-4,0));parts.push(g)}
-const mm=new THREE.Mesh(mergeGeometries(parts),vcMat);mm.castShadow=true;mm.receiveShadow=true;denG.add(mm);
-const hole=new THREE.Mesh(new THREE.CircleGeometry(2.6,20,0,Math.PI),new THREE.MeshBasicMaterial({color:0x020304}));hole.position.set(0,.05,2.2);denG.add(hole);
-const cave=new THREE.Mesh(new THREE.SphereGeometry(3.4,16,10,0,6.3,0,1.6),new THREE.MeshBasicMaterial({color:0x020304,side:THREE.BackSide}));cave.scale.set(1,.85,1.1);cave.position.set(0,0,-.2);denG.add(cave)}
-const denRing=new THREE.Mesh(new THREE.RingGeometry(2.4,2.9,40),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.5,depthWrite:false}));denRing.rotation.x=-Math.PI/2;denRing.position.set(DEN_IN.x,H(DEN_IN.x,DEN_IN.z)+.15,DEN_IN.z);scene.add(denRing);
-const denDeco=new THREE.Group();denG.add(denDeco);
-const shroomMat=new THREE.MeshStandardMaterial({color:0x103030,emissive:0x40ffd0,emissiveIntensity:1.2});
-const boneMat=new THREE.MeshStandardMaterial({color:0xe8e0cc,roughness:.7});
-function buildDenDeco(lv){denDeco.clear();const r=mulberry32(99);
-for(let i=0;i<lv*3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.8,5),boneMat);b.rotation.set(Math.PI/2,0,r()*6);b.position.set((r()-.5)*7,.1,2+r()*4);denDeco.add(b)}
-for(let i=0;i<(lv-1)*5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6,0,6.3,0,1.6),shroomMat);const a=-Math.PI*.8+r()*Math.PI*1.6,rr=3.2+r()*2;s.position.set(Math.sin(a)*rr,.2,Math.cos(a)*rr-1);denDeco.add(s)}}
-
-/* ---------- fur & wolf ---------- */
-const furTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,128,128);const r=mulberry32(5);for(let i=0;i<5200;i++){const v=Math.floor(90+r()*165);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.floor(r()*128),Math.floor(r()*128),1,1+Math.floor(r()*2))}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);return t})();
-const shellCache={};
-function shellMat(i,n){const k=i+'/'+n;if(!shellCache[k]){const b=1+.07*i;shellCache[k]=new THREE.MeshStandardMaterial({vertexColors:true,alphaMap:furTex,alphaTest:.18+.7*i/(n+1),roughness:1,color:new THREE.Color(b,b,b)})}return shellCache[k]}
-function shellGeo(g,d){const s=g.clone(),p=s.attributes.position,nm=s.attributes.normal;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+nm.getX(i)*d,p.getY(i)+nm.getY(i)*d,p.getZ(i)+nm.getZ(i)*d);return s}
-function fur(parent,geo,shells,thick,x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);const m=new THREE.Mesh(geo,smoothMat);m.castShadow=true;g.add(m);for(let i=1;i<=shells;i++)g.add(new THREE.Mesh(shellGeo(geo,thick*i/shells),shellMat(i,shells)));parent.add(g);return g}
-function ell(rx,ry,rz,ws=22,hs=14){const g=new THREE.SphereGeometry(1,ws,hs);g.scale(rx,ry,rz);return g}
-const PAL={main:{saddle:'#34343a',flank:'#8c8882',cream:'#ddd7cc',face:'#7d7975',muzzle:'#efebe4',dark:'#222226',tip:'#1c1c20'},
-black:{saddle:'#1b1b1f',flank:'#36363c',cream:'#77757a',face:'#2e2e33',muzzle:'#8c8a88',dark:'#121215',tip:'#0e0e10'},
-pale:{saddle:'#76726c',flank:'#b9b4ab',cream:'#ece7de',face:'#a9a49c',muzzle:'#f6f2ea',dark:'#4a4744',tip:'#3a3734'},
-brown:{saddle:'#3c3128',flank:'#8a7560',cream:'#d8cbb6',face:'#7a6a58',muzzle:'#ece2d2',dark:'#2a221c',tip:'#1e1813'}};
-const eyeMat=new THREE.MeshStandardMaterial({color:0xf6c21a,emissive:0xf2b40a,emissiveIntensity:1.6,roughness:.3});
-const pupilMat=new THREE.MeshBasicMaterial({color:0x050505});
-const noseMat=new THREE.MeshStandardMaterial({color:0x0c0c0e,roughness:.35});
-function buildWolf(pal,S=6){
-const root=new THREE.Group(),body=new THREE.Group();root.add(body);
-const T=.065;
-fur(body,grad(ell(.31,.35,.88),[[0,pal.cream],[.35,pal.flank],[.62,pal.saddle],[1,pal.dark]]),S,T*1.2,0,1.24,-.08);
-fur(body,grad(ell(.4,.52,.5),[[0,pal.cream],[.4,pal.flank],[.72,pal.saddle],[1,pal.dark]]),S,T*1.3,0,1.17,.48);
-fur(body,grad(ell(.35,.4,.42),[[0,pal.cream],[.4,pal.flank],[.7,pal.saddle],[1,pal.dark]]),S,T*1.2,0,1.24,-.72);
-fur(body,grad(ell(.5,.55,.42),[[0,pal.cream],[.35,pal.flank],[.75,pal.saddle],[1,pal.dark]]),S,T*1.8,0,1.36,.72);
-const neck=new THREE.Group();neck.position.set(0,1.42,.85);body.add(neck);
-fur(neck,grad(ell(.28,.32,.42),[[0,pal.cream],[.5,pal.flank],[1,pal.saddle]]),S,T*1.4,0,.02,.18).rotation.x=.35;
-const head=new THREE.Group();head.position.set(0,.02,.4);neck.add(head);
-fur(head,grad(ell(.31,.28,.33),[[0,pal.muzzle],[.4,pal.face],[.85,pal.saddle],[1,pal.dark]]),S,T*.9,0,.03,0);
-for(const sx of[-1,1])fur(head,grad(ell(.19,.18,.17),[[0,pal.muzzle],[.6,pal.cream],[1,pal.flank]]),S,T*1.6,sx*.2,-.1,.0);
-fur(head,grad(ell(.135,.12,.27),[[0,pal.muzzle],[.45,pal.muzzle],[.7,pal.face],[1,pal.saddle]]),Math.min(S,3),T*.4,0,-.07,.3);
-const nose=new THREE.Mesh(ell(.075,.06,.06,12,8),noseMat);nose.position.set(0,-.03,.56);head.add(nose);
-const jaw=new THREE.Group();jaw.position.set(0,-.14,.1);head.add(jaw);
-const jm=new THREE.Mesh(grad(ell(.1,.05,.25,14,8),[[0,pal.muzzle],[1,pal.muzzle]]),smoothMat);jm.position.set(0,0,.18);jaw.add(jm);
-const teeth=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,.02),new THREE.MeshStandardMaterial({color:0xf4efe4}));teeth.position.set(0,.05,.38);jaw.add(teeth);
-const eyes=[];for(const sx of[-1,1]){const e=new THREE.Mesh(ell(.048,.036,.03,12,8),eyeMat);e.position.set(sx*.13,.07,.27);e.rotation.y=sx*.35;head.add(e);const p=new THREE.Mesh(ell(.016,.03,.012,8,6),pupilMat);p.position.set(sx*.135,.07,.298);head.add(p);eyes.push(e);
-const brow=new THREE.Mesh(grad(ell(.08,.03,.05,10,6),[[0,pal.dark],[1,pal.dark]]),smoothMat);brow.position.set(sx*.12,.12,.27);brow.rotation.z=-sx*.35;head.add(brow);
-const ear=new THREE.Group();ear.position.set(sx*.15,.23,-.06);ear.rotation.set(-.15,0,-sx*.28);head.add(ear);
-const eg=new THREE.ConeGeometry(.12,.34,4,1);eg.translate(0,.17,0);eg.scale(1,1,.45);const em=new THREE.Mesh(grad(eg,[[0,pal.face],[.7,pal.saddle],[1,pal.dark]]),smoothMat);em.castShadow=true;ear.add(em);
-const ei=new THREE.ConeGeometry(.06,.2,4,1);ei.translate(0,.12,.03);ei.scale(1,1,.4);ear.add(new THREE.Mesh(vc(ei,'#cdbfae'),smoothMat))}
-const eyeGlow=[];for(const e of eyes){const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffc830,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.55}));g.scale.set(.32,.32,1);e.add(g);eyeGlow.push(g)}
-// legs
-const legs=[];
-const mk=(x,y,z,front,sx)=>{const piv=new THREE.Group();piv.position.set(x,y,z);body.add(piv);
-if(front)fur(piv,grad(ell(.15,.3,.17),[[0,pal.cream],[1,pal.flank]]),S,T,0,-.1,0);else fur(piv,grad(ell(.17,.34,.24),[[0,pal.cream],[.6,pal.flank],[1,pal.saddle]]),S,T,0,-.12,-.02);
-const ug=new THREE.CylinderGeometry(front?.13:.14,.095,.52,10);ug.translate(0,-.26,0);fur(piv,grad(ug,[[0,pal.cream],[1,front?pal.flank:pal.cream]]),Math.min(S,3),T*.7);
-const kn=new THREE.Group();kn.position.y=-.52;piv.add(kn);
-const lg=new THREE.CylinderGeometry(.085,.065,.54,8);lg.translate(0,-.27,0);fur(kn,grad(lg,[[0,pal.cream],[1,pal.cream]]),2,T*.4);
-const paw=new THREE.Mesh(grad(ell(.095,.06,.13,10,6),[[0,'#3a3a3a'],[.5,pal.cream],[1,pal.cream]]),smoothMat);paw.position.set(0,-.56,.04);kn.add(paw);
-const l={piv,kn,front,walk:0,gal:0,bu:front?0:.35,bk:front?0:-.55};legs.push(l);return l};
-const FL=mk(-.2,1.08,.55,1),FR=mk(.2,1.08,.55,1),HL=mk(-.21,1.12,-.74,0),HR=mk(.21,1.12,-.74,0);
-FL.walk=0;HR.walk=0;FR.walk=Math.PI;HL.walk=Math.PI;FL.gal=0;FR.gal=.5;HL.gal=Math.PI;HR.gal=Math.PI+.5;
-// tail
-const tail=new THREE.Group();tail.position.set(0,1.32,-1.02);body.add(tail);const tsegs=[];let parent=tail;
-[[.1,pal.saddle],[.14,pal.flank],[.17,pal.flank],[.18,pal.flank],[.17,pal.saddle],[.12,pal.tip]].forEach(([r,c],i)=>{const g=new THREE.Group();g.position.z=i?-.17:0;parent.add(g);fur(g,grad(ell(r*1.1,r*1.1,.24),[[0,c],[1,i<4?pal.saddle:pal.tip]]),Math.min(S,4),T*2.2,0,0,-.1);tsegs.push(g);parent=g});
-return {root,body,neck,head,jaw,legs,tail,tsegs,eyeGlow,ph:0,t:0}}
-
-/* ---------- modèles 3D réalistes (models/*.glb) ----------
-   Dépose un fichier dans le dossier models/ et il remplace la version dessinée en code :
-   loup.glb, mouton.glb (sert aussi pour l'agneau), belier.glb, vache.glb (sert aussi pour le veau),
-   poule.glb, coq.glb, chien.glb, fermier.glb.
-   Réglages facultatifs dans models/models.json, ex. {"loup":{"h":1.4,"yaw":180}}
-   h = hauteur en mètres dans le jeu, yaw = rotation en degrés si le modèle regarde du mauvais côté. */
-const MODEL_DEF={loup:{h:1.45},mouton:{h:1.1},belier:{h:1.25},vache:{h:1.75},poule:{h:.5},coq:{h:.65},chien:{h:.85},fermier:{h:1.8}};
-const MODELS={},MIX=[];
-async function loadModels(onStep){let cfg={};try{const r=await fetch('models/models.json',{cache:'no-store'});if(r.ok)cfg=await r.json()}catch(e){}
-const L=new GLTFLoader();try{const D=new DRACOLoader();D.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');L.setDRACOLoader(D)}catch(e){}
-const keys=Object.keys(MODEL_DEF);let done=0;
-await Promise.all(keys.map(k=>new Promise(res=>{const def={...MODEL_DEF[k],...(cfg[k]||{})};L.load(`models/${k}.glb`,g=>{try{prepModel(k,g,def)}catch(e){console.warn('modèle',k,e)}onStep&&onStep(++done,keys.length);res()},undefined,()=>{onStep&&onStep(++done,keys.length);res()})})))}
-function prepModel(k,g,def){const o=g.scene;o.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;c.frustumCulled=false}});
-const b=new THREE.Box3().setFromObject(o),sz=b.getSize(V());o.scale.multiplyScalar(def.h/(sz.y||1));o.updateMatrixWorld(true);
-const b2=new THREE.Box3().setFromObject(o),c=b2.getCenter(V());o.position.x-=c.x;o.position.z-=c.z;o.position.y-=b2.min.y;
-const wrap=new THREE.Group();wrap.add(o);MODELS[k]={wrap,clips:g.animations||[],yaw:(def.yaw||0)*Math.PI/180}}
-const CLIPS={idle:['idle','stand','breath','look','survey'],walk:['walk'],run:['run','gallop','sprint','trot'],attack:['attack','bite'],eat:['eat','graze','peck'],jump:['jump','leap','pounce']};
-function inst(k){const M=MODELS[k];if(!M)return null;const root=new THREE.Group(),o=SkeletonUtils.clone(M.wrap);o.rotation.y=M.yaw;root.add(o);
-const mixer=new THREE.AnimationMixer(o),acts={};for(const[n,ws]of Object.entries(CLIPS)){const c=M.clips.find(c=>ws.some(w=>c.name.toLowerCase().includes(w)));if(c)acts[n]=mixer.clipAction(c)}
-if(!acts.idle&&M.clips[0])acts.idle=mixer.clipAction(M.clips[0]);const A={root,mixer,acts,cur:null,glb:true};MIX.push(A);return A}
-function play(A,n,rate=1){if(!A)return;const a=A.acts[n]||(n==='run'&&A.acts.walk)||(n==='jump'&&(A.acts.run||A.acts.walk))||((n==='eat'||n==='attack')&&A.acts.idle)||A.acts.idle;if(!a)return;a.timeScale=rate;if(A.cur===a)return;a.reset().fadeIn(.2).play();if(A.cur)A.cur.fadeOut(.2);A.cur=a}
-function makeWolf(pal,S){if(MODELS.loup){const A=inst('loup');return{glb:true,A,root:A.root,eyeGlow:[]}}return buildWolf(pal,S)}
-
-function animWolf(W,dt,spd,o={}){
-if(W.glb){const n=o.eat?'eat':o.bite?'attack':o.air?'jump':spd>8.5?'run':spd>.4?'walk':'idle';play(W.A,n,n==='walk'?clamp(spd/4.5,.5,1.6):n==='run'?clamp(spd/12,.7,1.5):1);return}
-W.t+=dt;const run=spd>8.5;W.ph+=dt*spd*(run?.95:1.55);const A=clamp(spd/6,0,1)*(run?.95:.6);
-for(const l of W.legs){const off=run?l.gal:l.walk,s=Math.sin(W.ph+off);let up=l.bu-s*A,kn=l.bk+Math.max(0,Math.sin(W.ph+off+(l.front?1.3:-1.3)))*A*1.3*(l.front?1:-1);
-if(o.stalk){up+=l.front?-.25:.35;kn+=l.front?.55:-.6}
-if(o.air){up=l.front?-1:1;kn=l.front?.5:-.6}
-if(o.eat&&l.front){up=-.35;kn=.2}
-l.piv.rotation.x=damp(l.piv.rotation.x,up,20,dt);l.kn.rotation.x=damp(l.kn.rotation.x,kn,20,dt)}
-const bob=Math.abs(Math.sin(W.ph))*.07*A;
-W.body.position.y=damp(W.body.position.y,(o.stalk?-.24:0)+(o.eat?-.12:0)+bob,14,dt);
-W.body.rotation.x=damp(W.body.rotation.x,(run?Math.sin(W.ph)*.07:0)+(o.air?-.18:0)+(o.eat?.12:0),10,dt);
-W.neck.rotation.x=damp(W.neck.rotation.x,o.eat?.85:o.stalk?.35:run?-.05:.22,8,dt);
-W.head.rotation.x=damp(W.head.rotation.x,o.eat?.3:o.bite?-.15:.05,10,dt);
-W.jaw.rotation.x=(o.bite||o.eat)?.35*Math.abs(Math.sin(W.t*16)):damp(W.jaw.rotation.x,o.snarl?.12:.03,10,dt);
-W.tail.rotation.x=damp(W.tail.rotation.x,run?-.45:o.stalk?-1.25:-1.0,6,dt);
-W.tsegs.forEach((s,i)=>{s.rotation.y=Math.sin(W.t*(run?6:2)+i*.7)*(run?.08:.13);if(i)s.rotation.x=-.1})}
-
-/* ---------- creatures ---------- */
-const SHEEP_G=(()=>{const p=[],a=(g,hex,x,y,z,j)=>{g=vc(g,hex,j);g.translate(x,y,z);p.push(g)};
-for(const [x,y,z,r] of [[0,.82,0,.48],[0,.84,.3,.42],[0,.84,-.32,.44],[.2,.95,0,.32],[-.2,.95,0,.32],[0,1.05,.1,.32],[0,1.05,-.2,.3],[.22,.75,.25,.3],[-.22,.75,.25,.3],[.22,.75,-.25,.3],[-.22,.75,-.25,.3]])a(new THREE.IcosahedronGeometry(r,1),'#e6e1d6',x,y,z,.08);
-const hg=new THREE.SphereGeometry(.2,10,8);hg.scale(.8,.9,1.25);a(hg,'#2b2622',0,.92,.72,.04);a(new THREE.IcosahedronGeometry(.16,0),'#ece7dc',0,1.08,.6,.06);
-for(const s of[-1,1]){const e=new THREE.BoxGeometry(.16,.05,.08);e.rotateZ(s*.4);a(e,'#2b2622',s*.18,1,.62,0)}
-for(const [x,z] of [[.18,.28],[-.18,.28],[.18,-.28],[-.18,-.28]])a(new THREE.CylinderGeometry(.05,.045,.55,6),'#2b2622',x,.27,z,0);
-return mergeGeometries(p)})();
-const DOG_G=(()=>{const p=[],a=(g,hex,x,y,z)=>{g=vc(g,hex,.05);g.translate(x,y,z);p.push(g)};
-const b=new THREE.CapsuleGeometry(.2,.62,4,10);b.rotateX(Math.PI/2);a(b,'#141416',0,.66,0);a(new THREE.SphereGeometry(.2,10,8),'#efece6',0,.62,.36);
-const h=new THREE.SphereGeometry(.17,10,8);a(h,'#141416',0,.88,.55);const sn=new THREE.ConeGeometry(.08,.22,8);sn.rotateX(Math.PI/2);a(sn,'#efece6',0,.84,.74);a(new THREE.SphereGeometry(.035,6,5),'#000000',0,.85,.85);
-for(const s of[-1,1]){const e=new THREE.ConeGeometry(.06,.16,4);e.rotateZ(-s*.3);a(e,'#141416',s*.1,1.04,.5)}
-for(const [x,z] of [[.11,.3],[-.11,.3],[.11,-.3],[-.11,-.3]])a(new THREE.CylinderGeometry(.045,.04,.5,6),'#efece6',x,.25,z);
-const t=new THREE.ConeGeometry(.07,.45,6);t.rotateX(-2.2);a(t,'#141416',0,.78,-.6);return mergeGeometries(p)})();
-const FARMER_G=(()=>{const p=[],a=(g,hex,x,y,z)=>{g=vc(g,hex,.05);g.translate(x,y,z);p.push(g)};
-for(const s of[-1,1])a(new THREE.CylinderGeometry(.11,.1,.9,8),'#2f3f62',s*.13,.45,0);a(new THREE.BoxGeometry(.5,.65,.3),'#8e2a22',0,1.22,0);a(new THREE.BoxGeometry(.52,.1,.32),'#3a2a1a',0,.92,0);
-a(new THREE.SphereGeometry(.16,10,8),'#d8a27a',0,1.72,0);a(new THREE.CylinderGeometry(.32,.32,.04,14),'#c9a64a',0,1.84,0);a(new THREE.CylinderGeometry(.15,.17,.18,12),'#c9a64a',0,1.94,0);
-const la=new THREE.CylinderGeometry(.06,.06,.6,6);la.rotateZ(.15);a(la,'#8e2a22',-.3,1.2,0);return mergeGeometries(p)})();
-function patch(g,x,y,z,base,spot,thr=.5){g=g.index?g.toNonIndexed():g;g.translate(x,y,z);const p=g.attributes.position,n=p.count,a=new Float32Array(n*3),c1=new THREE.Color(base),c2=new THREE.Color(spot),c=new THREE.Color();for(let i=0;i<n;i++){const v=fbm(p.getX(i)*2.2+5,p.getZ(i)*2.2+p.getY(i)*1.7);c.copy(v>thr?c2:c1);const r=1+(rand()-.5)*.08;a[i*3]=c.r*r;a[i*3+1]=c.g*r;a[i*3+2]=c.b*r}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
-const RAM_G=(()=>{const p=[SHEEP_G.clone()];for(const s of[-1,1]){const h=new THREE.TorusGeometry(.15,.055,6,14,Math.PI*1.7);h.rotateY(Math.PI/2);h.rotateX(s*.4);const g=vc(h,'#bfa77e',.06);g.translate(s*.22,1.0,.6);p.push(g)}return mergeGeometries(p)})();
-const COW_G=(()=>{const p=[],W='#efe8dc',B='#8a3f1c',a=(g,hex,x,y,z)=>{g=vc(g,hex,.05);g.translate(x,y,z);p.push(g)};
-const b=new THREE.CapsuleGeometry(.55,1.2,4,12);b.rotateX(Math.PI/2);p.push(patch(b,0,1.3,0,W,B,.45));
-p.push(patch(new THREE.BoxGeometry(.46,.5,.62,2,2,2),0,1.55,1.3,W,B,.62));
-a(new THREE.BoxGeometry(.4,.28,.2),'#e0a49a',0,1.38,1.66);
-for(const s of[-1,1]){const hn=new THREE.ConeGeometry(.06,.36,6);hn.rotateZ(-s*1.1);a(hn,'#e8dcc0',s*.36,1.86,1.22);a(new THREE.BoxGeometry(.26,.1,.14),B,s*.34,1.66,1.16)}
-for(const [x,z] of[[.3,.65],[-.3,.65],[.3,-.65],[-.3,-.65]]){p.push(patch(new THREE.CylinderGeometry(.12,.1,.9,8),x,.45,z,W,B,.55));a(new THREE.CylinderGeometry(.11,.11,.1,8),'#2a2420',x,.03,z)}
-a(new THREE.SphereGeometry(.2,10,8),'#e8a6a0',0,.82,-.4);
-const t=new THREE.CylinderGeometry(.03,.03,.9,5);t.rotateX(.3);a(t,B,0,1.15,-1.15);
-a(new THREE.CylinderGeometry(.09,.12,.16,8),'#c9a64a',0,1.08,1.05);
-return mergeGeometries(p)})();
-function bird(body,tail,sc){const p=[],a=(g,hex,x,y,z)=>{g=vc(g,hex,.08);g.translate(x,y,z);p.push(g)};
-const b=new THREE.SphereGeometry(.24,10,8);b.scale(.9,.9,1.2);a(b,body,0,.42,0);
-for(let i=0;i<5;i++){const t=new THREE.ConeGeometry(.06,.42,4);t.rotateX(-.6-i*.08);t.rotateZ((i-2)*.25);a(t,tail,(i-2)*.03,.62,-.26)}
-a(new THREE.SphereGeometry(.12,8,6),body,0,.66,.22);a(new THREE.BoxGeometry(.03,.1,.14),'#d11a1a',0,.8,.22);a(new THREE.SphereGeometry(.035,6,5),'#d11a1a',0,.55,.32);
-const bk=new THREE.ConeGeometry(.035,.1,5);bk.rotateX(Math.PI/2);a(bk,'#e8b030',0,.65,.36);
-for(const s of[-1,1])a(new THREE.CylinderGeometry(.018,.018,.26,4),'#e8b030',s*.07,.13,0);
-const g=mergeGeometries(p);g.scale(sc,sc,sc);return g}
-const HEN_G=bird('#a5582a','#7a3c1a',1),ROOSTER_G=bird('#b8461e','#16332a',1.3);
-const PREY={
-mouton:{g:SHEEP_G,sc:1,hp:1,spd:8.2,fear:15,rad:.55,en:32,xp:10,bo:1,men:.45,snd:'bleat',le:'Le mouton',un:'un mouton',col:'#f4f1e8'},
-agneau:{g:SHEEP_G,sc:.62,hp:1,spd:6.8,fear:14,rad:.55,en:18,xp:6,bo:1,men:.35,snd:'bleat',le:"L'agneau",un:'un agneau',col:'#f4f1e8'},
-belier:{g:RAM_G,sc:1.12,hp:2,spd:7.5,fear:6,rad:.55,en:40,xp:16,bo:2,men:.5,snd:'bleat',le:'Le bélier',un:'le bélier',col:'#d8c8a8',atk:{r:7,dmg:10,spd:9.5}},
-vache:{g:COW_G,sc:1,hp:4,spd:5.6,fear:13,rad:1.05,en:65,xp:24,bo:3,men:.7,snd:'moo',le:'La vache',un:'une vache',col:'#b0683c',atk:{r:5,dmg:13,spd:7.5,hurtOnly:true}},
-veau:{g:COW_G,sc:.6,hp:2,spd:6.4,fear:14,rad:1.05,en:32,xp:12,bo:2,men:.5,snd:'moo',le:'Le veau',un:'un veau',col:'#b0683c'},
-poule:{g:HEN_G,sc:1,hp:1,spd:8.8,fear:10,rad:.3,en:10,xp:4,bo:1,men:.2,snd:'cluck',le:'La poule',un:'une poule',col:'#ff7a3a',zig:1},
-coq:{g:ROOSTER_G,sc:1,hp:1,spd:9.4,fear:5,rad:.35,en:14,xp:7,bo:1,men:.25,snd:'cluck',le:'Le coq',un:'le coq',col:'#ff7a3a',zig:1,atk:{r:4,dmg:4,spd:9.5}}};
-const HERD=['belier','mouton','mouton','mouton','agneau','agneau','vache','vache','veau','coq','poule','poule','poule','poule','poule'];
-const flameMat=new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff6a10,emissiveIntensity:2.2});
-
-const P={pos:V(),yaw:0,vel:V(),vy:0,ground:true,hp:100,en:100,st:100,lvl:1,xp:0,bones:0,kills:0,pack:0,up:{crocs:0,pattes:0,endu:0,pelage:0,taniere:1},stalk:false,biteCd:0,biteT:0,eatT:0,inv:0,air:false,size:1,howlCd:0,revealT:0,huntT:0};
-const G={state:'title',time:0,day:.52,menace:0,battueT:120,saveT:0,muted:false,tipT:0,tips:0};
-let W;
-const sheep=[],dogs=[],farmers=[],packW=[];
-
-function mkSheep(f,type){const T=PREY[type],mk={agneau:'mouton',veau:'vache'}[type]||type,A=inst(mk);const m=A?A.root:new THREE.Mesh(T.g,vcMat);if(A&&(type==='agneau'||type==='veau'))m.scale.setScalar(T.sc/(mk==='vache'?1:1));else if(!A)m.scale.setScalar(T.sc);if(!A)m.castShadow=!MOBILE;scene.add(m);const s={m,A,f,T,type,hp:T.hp,cd:0,angry:0,hurtT:0,pos:V(),yaw:rand()*6.28,alive:true,state:'graze',t:0,tx:0,tz:0,hop:rand()*6,bt:R(3,25),flee:0};placeSheep(s);sheep.push(s);return s}
-function placeSheep(s){const f=s.f,a=rand()*6.28,r=Math.sqrt(rand())*f.r*.8;s.pos.set(f.x+Math.cos(a)*r,0,f.z+Math.sin(a)*r);s.alive=true;s.m.visible=true;s.state='graze';s.hp=s.T.hp;s.angry=0;s.t=0;pickGraze(s)}
-function pickGraze(s){const f=s.f,a=rand()*6.28,r=Math.sqrt(rand())*f.r*.8;s.tx=f.x+Math.cos(a)*r;s.tz=f.z+Math.sin(a)*r;s.t=R(2,7)}
-function mkDog(f){const A=inst('chien'),m=A?A.root:new THREE.Mesh(DOG_G,vcMat);m.castShadow=true;m.visible=false;scene.add(m);const d={m,A,f,pos:V(f.hx,0,f.hz),yaw:0,state:'kennel',a:rand()*6.28,hp:3,t:0,cd:0,tgt:null,barkT:0,ph:0};dogs.push(d);return d}
-function mkFarmer(f){const g=new THREE.Group(),A=inst('fermier'),b=A?A.root:new THREE.Mesh(FARMER_G,vcMat);b.castShadow=true;g.add(b);const arm=new THREE.Group();arm.position.set(.3,1.45,0);g.add(arm);
-const am=new THREE.Mesh(vc(new THREE.CylinderGeometry(.06,.06,.6,6),'#8e2a22'),vcMat);am.position.y=-.25;arm.add(am);const st=new THREE.Mesh(vc(new THREE.CylinderGeometry(.04,.05,.9,6),'#4a3420'),vcMat);st.position.set(0,-.4,.35);st.rotation.x=1.2;arm.add(st);
-const fl=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,7),flameMat);fl.position.set(0,-.25,.78);fl.rotation.x=-1.6+Math.PI;arm.add(fl);const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff9a40,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.9}));gl.scale.set(3.2,3.2,1);gl.position.copy(fl.position);arm.add(gl);
-g.visible=false;scene.add(g);const p={g,A,arm,gl,f,pos:V(f.hx,0,f.hz),yaw:0,state:'home',t:0,cd:0,tx:0,tz:0,battue:false,life:0,ph:0};farmers.push(p);return p}
-function mkPack(i){const pal=[PAL.black,PAL.pale,PAL.brown,PAL.black][i%4];const w=makeWolf(pal,2);w.root.scale.setScalar(.88);scene.add(w.root);const p={w,pos:V(P.pos.x+R(-3,3),0,P.pos.z+R(-3,3)),yaw:P.yaw,state:'follow',tgt:null,eat:0,i,spd:0,cd:0};packW.push(p);return p}
-
-function spawnAll(){FARMS.forEach(f=>{f.alarm=0;f.respawn=[];HERD.forEach(t=>mkSheep(f,t));for(let i=0;i<3;i++)mkDog(f);for(let i=0;i<3;i++)mkFarmer(f)})}
-
-/* ---------- particles ---------- */
-const PARTS=[];for(let i=0;i<110;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,transparent:true,depthWrite:false}));s.visible=false;scene.add(s);PARTS.push({s,v:V(),life:0,max:1,sz:1})}
-let pi=0;function burst(pos,col,n,spd,sz,life=1){for(let i=0;i<n;i++){const p=PARTS[pi++%PARTS.length];p.s.visible=true;p.s.material.color.set(col);p.s.position.copy(pos);p.v.set(R(-1,1),R(.2,1.2),R(-1,1)).normalize().multiplyScalar(spd*R(.4,1));p.life=p.max=life*R(.6,1.2);p.sz=sz*R(.6,1.3)}}
-function updParts(dt){for(const p of PARTS){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}p.v.y-=3*dt;p.v.multiplyScalar(1-1.8*dt);p.s.position.addScaledVector(p.v,dt);const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.sz*(1.4-k*.4))}}
-
-/* ---------- audio ---------- */
-let AC=null,master=null,noiseB=null;
-function audio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=G.muted?0:.7;master.connect(AC.destination);noiseB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-const n=AC.createBufferSource();n.buffer=noiseB;n.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=AC.createGain();g.gain.value=.05;n.connect(f).connect(g).connect(master);n.start()}catch(e){AC=null}}
-function vol(pos){return pos?clamp(1-d2(pos,P.pos)/70,0,1):1}
-function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.linearRampToValueAtTime(0,t+a+hold+rel)}
-function sHowl(){if(!AC)return;const t=AC.currentTime,dl=AC.createDelay(1);dl.delayTime.value=.33;const fb=AC.createGain();fb.gain.value=.38;dl.connect(fb).connect(dl);dl.connect(master);
-for(const [mul,v] of [[1,.22],[1.5,.07]]){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();o.type='sine';o.frequency.setValueAtTime(300*mul,t);o.frequency.linearRampToValueAtTime(540*mul,t+.9);o.frequency.linearRampToValueAtTime(575*mul,t+2.1);o.frequency.linearRampToValueAtTime(390*mul,t+3.1);l.frequency.value=5;lg.gain.value=7*mul;l.connect(lg).connect(o.frequency);env(g,t,.5,v,1.9,.8);o.connect(g);g.connect(master);g.connect(dl);o.start(t);l.start(t);o.stop(t+3.4);l.stop(t+3.4)}}
-function sBleat(pos){if(!AC)return;const v=vol(pos);if(v<=0)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter(),l=AC.createOscillator(),lg=AC.createGain();o.type='sawtooth';o.frequency.value=R(380,470);l.frequency.value=11;lg.gain.value=28;l.connect(lg).connect(o.frequency);f.type='bandpass';f.frequency.value=1100;f.Q.value=2;env(g,t,.04,.12*v,.3,.2);o.connect(f).connect(g).connect(master);o.start(t);l.start(t);o.stop(t+.6);l.stop(t+.6)}
-function sBark(pos){if(!AC)return;const v=vol(pos);if(v<=0)return;const t0=AC.currentTime;for(const dt of[0,.18]){const t=t0+dt,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='square';o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(170,t+.12);f.type='lowpass';f.frequency.value=1400;env(g,t,.01,.14*v,.05,.08);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.2)}}
-function sBite(){if(!AC)return;const t=AC.currentTime,n=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();n.buffer=noiseB;f.type='highpass';f.frequency.value=1800;env(g,t,.005,.28,.02,.06);n.connect(f).connect(g).connect(master);n.start(t,R(0,1),.12);const o=AC.createOscillator(),g2=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.1);env(g2,t,.005,.3,.02,.1);o.connect(g2).connect(master);o.start(t);o.stop(t+.15)}
-function sHurt(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(260,t+.25);env(g,t,.01,.18,.05,.2);o.connect(g).connect(master);o.start(t);o.stop(t+.35)}
-function sMoo(pos){if(!AC)return;const v=vol(pos);if(v<=0)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(118,t);o.frequency.linearRampToValueAtTime(148,t+.3);o.frequency.linearRampToValueAtTime(102,t+1.1);f.type='lowpass';f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(900,t+.4);f.frequency.linearRampToValueAtTime(340,t+1.1);env(g,t,.15,.18*v,.6,.35);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+1.3)}
-function sCluck(pos){if(!AC)return;const v=vol(pos);if(v<=0)return;const t0=AC.currentTime;for(let i=0;i<3;i++){const t=t0+i*.11,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(R(850,1000),t);o.frequency.exponentialRampToValueAtTime(560,t+.06);env(g,t,.005,.1*v,.02,.04);o.connect(g).connect(master);o.start(t);o.stop(t+.1)}}
-function preySnd(s){const k=s.T.snd;if(k==='moo')sMoo(s.pos);else if(k==='cluck')sCluck(s.pos);else sBleat(s.pos)}
-function sChime(){if(!AC)return;const t=AC.currentTime;[523,659,784,1046].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;env(g,t+i*.09,.01,.12,.05,.4);o.connect(g).connect(master);o.start(t+i*.09);o.stop(t+i*.09+.6)})}
-
-/* ---------- UI helpers ---------- */
-function toast(txt,cls=''){const d=document.createElement('div');d.textContent=txt;if(cls)d.className=cls;const T=$('toast');T.prepend(d);while(T.children.length>3)T.lastChild.remove();setTimeout(()=>d.remove(),3600)}
-let flashT=0;
-const stats=()=>{const u=P.up,l=P.lvl-1;return{maxHp:100+u.pelage*25+l*6,maxEn:100+l*8,maxSt:100+u.endu*30,walk:6.4*(1+u.pattes*.08)*(1+l*.02),bite:1+u.crocs*.6,reach:2.5*P.size,armor:u.pelage*.1,packMax:u.taniere}};
-const xpNeed=()=>40+(P.lvl-1)*30;
-const night=()=>{const d=G.day;if(d<.4)return 0;if(d<.47)return(d-.4)/.07;if(d<.93)return 1;return 1-(d-.93)/.07};
-
-/* ---------- save ---------- */
-const KEY='loupTerreurForet1';
-const snap=()=>({lvl:P.lvl,xp:P.xp,bones:P.bones,kills:P.kills,pack:P.pack,up:{...P.up},day:G.day});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}}
-function loadSave(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
-function applySave(d){if(!d||!d.lvl)return;P.lvl=d.lvl;P.xp=d.xp||0;P.bones=d.bones||0;P.kills=d.kills||0;P.pack=d.pack||0;Object.assign(P.up,d.up||{});if(typeof d.day==='number')G.day=d.day}
-
-/* ---------- input ---------- */
-const keys=new Set();let biteQ=false,jumpQ=false,howlQ=false,useQ=false,sprintT=false;
-addEventListener('keydown',e=>{if(e.repeat&&!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))return;keys.add(e.code);
-if(G.state==='play'){if(e.code==='Space'){jumpQ=true;e.preventDefault()}if(e.code==='KeyF')biteQ=true;if(e.code==='KeyH')howlQ=true;if(e.code==='KeyE')useQ=true;if(e.code==='KeyC'||e.code==='ControlLeft')toggleStalk();if(e.code==='Escape'||e.code==='KeyP')setPause(true)}
-else if(G.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))setPause(false);
-else if(G.state==='den'&&(e.code==='Escape'||e.code==='KeyE'))closeDen()});
-addEventListener('keyup',e=>keys.delete(e.code));
-addEventListener('blur',()=>keys.clear());
-let camYaw=Math.PI+.4,camPitch=.32,camDist=7.5,lastDrag=-9;
-const joy={id:null,x:0,y:0,vx:0,vy:0},look={id:null,x:0,y:0,moved:0};
-canvas.addEventListener('pointerdown',e=>{if(G.state!=='play')return;audio();
-if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.x=e.clientX;joy.y=e.clientY;joy.vx=joy.vy=0;const j=$('joy');j.classList.remove('hide');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';$('knob').style.transform='';return}
-if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.moved=0;look.btn=e.button;look.type=e.pointerType}canvas.setPointerCapture?.(e.pointerId)});
-addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l}joy.vx=dx/m;joy.vy=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;return}
-if(e.pointerId===look.id){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);if(look.moved>6){camYaw-=dx*(look.type==='touch'?.008:.0055);camPitch=clamp(camPitch+dy*.004,.05,1.15);lastDrag=G.time}}});
-const endP=e=>{if(e.pointerId===joy.id){joy.id=null;joy.vx=joy.vy=0;$('joy').classList.add('hide')}if(e.pointerId===look.id){if(look.moved<=6&&look.type!=='touch'&&look.btn===0&&G.state==='play')biteQ=true;look.id=null}};
-addEventListener('pointerup',endP);addEventListener('pointercancel',endP);
-canvas.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.01,4,16)},{passive:true});
-canvas.addEventListener('contextmenu',e=>e.preventDefault());
-const tap=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();fn()});
-tap('tBite',()=>biteQ=true);tap('tJump',()=>jumpQ=true);tap('tHowl',()=>howlQ=true);tap('tStalk',toggleStalk);
-$('tSprint').addEventListener('pointerdown',e=>{e.preventDefault();sprintT=!sprintT;$('tSprint').classList.toggle('on',sprintT)});
-$('prompt').addEventListener('click',()=>{useQ=true});
-function toggleStalk(){P.stalk=!P.stalk;$('tStalk').classList.toggle('on',P.stalk);if(P.stalk){sprintT=false;$('tSprint').classList.remove('on')}toast(P.stalk?'Tu rampes : les animaux te repèrent bien plus tard':'Tu te redresses')}
-
-/* ---------- gameplay ---------- */
-function wolves(){const a=[{pos:P.pos,me:true}];for(const p of packW)a.push({pos:p.pos,pk:p});return a}
-function gainXp(n){P.xp+=n;while(P.xp>=xpNeed()){P.xp-=xpNeed();P.lvl++;P.size=Math.min(1.6,1+(P.lvl-1)*.05);const s=stats();P.hp=s.maxHp;sChime();toast(`Niveau ${P.lvl} ! Tu grandis et deviens plus redoutable`,'gold')}}
-function hitPrey(s,dmg,byPack){if(!s.alive)return;const T=s.T;s.hp-=dmg;
-if(s.hp>0){const bird=T.snd==='cluck';burst(V(s.pos.x,s.pos.y+.7*T.sc+.2,s.pos.z),bird?0xb8642e:T.snd==='moo'?0xefe8dc:0xf2efe6,9,4,.45,.6);preySnd(s);s.flee=4;s.hurtT=.6;const dir=V(s.pos.x-P.pos.x,0,s.pos.z-P.pos.z).normalize();s.pos.addScaledVector(dir,1.1);if(T.atk&&rand()<.55)s.angry=3.5;
-if(!byPack&&(G.hintHp||0)<4){G.hintHp=(G.hintHp||0)+1;toast(`${T.le} résiste : mords encore ! (${Math.ceil(s.hp/stats().bite)} morsure${Math.ceil(s.hp/stats().bite)>1?'s':''})`)}return}
-eatPrey(s,byPack)}
-function eatPrey(s,byPack){const T=s.T;s.alive=false;s.m.visible=false;const bird=T.snd==='cluck';
-burst(V(s.pos.x,s.pos.y+.7*T.sc+.2,s.pos.z),bird?0xb8642e:T.snd==='moo'?0xefe8dc:0xf2efe6,bird?26:22,bird?7:6,bird?.5:.7*T.sc+.2,1.2);if(bird)burst(V(s.pos.x,s.pos.y+.5,s.pos.z),0xf4e6c8,10,6,.4,1);preySnd(s);
-s.f.respawn.push(G.time+R(35,60)*(T.hp>2?1.5:1));for(const d of dogs)if(d.f===s.f&&d.state==='patrol'&&d2(d.pos,s.pos)<45){d.state='chase';sBark(d.pos)}
-const n=night()>.5,s2=stats(),m0=G.menace;
-if(byPack){P.en=Math.min(s2.maxEn,P.en+T.en*.4);gainXp(Math.round(T.xp*.6));P.bones+=T.bo;G.menace=Math.min(5,G.menace+T.men*.7)}
-else{P.eatT=.8+T.hp*.2;P.en=Math.min(s2.maxEn,P.en+T.en);gainXp(Math.round(T.xp*(n?1.5:1)));const b=T.bo*(n?2:1);P.bones+=b;P.kills++;G.menace=Math.min(5,G.menace+T.men);
-if(P.kills===1)toast('Première proie ! Rapporte tes trophées à la tanière','gold');else if(T.hp>=2)toast(`Tu as terrassé ${T.un} ! +${b} trophées`,'gold')}
-if(G.menace>=3&&m0<3)toast('Les fermiers lâchent plus de chiens…','warn')}
-function hitDog(d){d.hp-=stats().bite;sBite();const dir=V(d.pos.x-P.pos.x,0,d.pos.z-P.pos.z).normalize();d.pos.addScaledVector(dir,2.2);burst(V(d.pos.x,.8+d.pos.y,d.pos.z),0x9aa0aa,8,4,.4,.6);if(d.hp<=0){d.state='flee';d.t=30;gainXp(4);toast('Le chien s\'enfuit en couinant')}}
-function hurt(dmg,from){if(P.inv>0||G.state!=='play')return;dmg*=1-stats().armor;P.hp-=dmg;P.inv=.6;flashT=.4;sHurt();const dir=V(P.pos.x-from.x,0,P.pos.z-from.z);if(dir.lengthSq()<1e-4)dir.set(0,0,1);dir.normalize();P.vel.addScaledVector(dir,9);if(P.hp<=0)die()}
-function die(){if(G.state!=='play')return;G.state='dead';const lost=Math.floor(P.bones/2);P.bones-=lost;$('deadTxt').textContent=`Les humains ont eu raison de toi cette fois. Tu perds ${lost} trophée${lost>1?'s':''}, mais tu gardes ta force (niveau ${P.lvl}).`;$('dead').classList.remove('hide');save()}
-function respawn(){const s=stats();P.hp=s.maxHp;P.en=Math.max(P.en,60);P.st=s.maxSt;G.menace=0;P.pos.set(DEN_IN.x,H(DEN_IN.x,DEN_IN.z),DEN_IN.z);P.vel.set(0,0,0);for(const d of dogs){if(d.state!=='kennel'){d.state='patrol'}d.hp=3}for(const f of farmers){if(f.battue){f.battue=false;f.state='off';f.g.visible=false}else if(f.state!=='off'&&f.state!=='home')f.state='patrol'}
-$('dead').classList.add('hide');G.state='play'}
-function setPause(on){if(on&&G.state==='play'){G.state='pause';$('pause').classList.remove('hide')}else if(!on&&G.state==='pause'){G.state='play';$('pause').classList.add('hide')}}
-$('resume').onclick=()=>setPause(false);$('respawn').onclick=respawn;
-$('bPause').addEventListener('click',()=>setPause(true));
-$('bMute').addEventListener('click',()=>{G.muted=!G.muted;if(master)master.gain.value=G.muted?0:.7;$('bMute').style.opacity=G.muted?.4:1});
-
-/* den menu */
-const UPS=[{k:'crocs',n:'Crocs acérés',d:'Morsures plus fortes : les chiens fuient plus vite',max:5,c:l=>4+l*4},
-{k:'pattes',n:'Pattes de coureur',d:'Plus rapide pour rattraper les proies et semer les chiens',max:5,c:l=>4+l*4},
-{k:'endu',n:'Souffle du chasseur',d:'Plus d\'endurance pour sprinter et bondir',max:5,c:l=>3+l*3},
-{k:'pelage',n:'Pelage épais',d:'Plus de vie et les coups font moins mal',max:5,c:l=>5+l*5},
-{k:'taniere',n:'Agrandir la tanière',d:'Chaque agrandissement accueille un loup de plus dans ta meute',max:4,c:l=>6+l*8}];
-function renderDen(){$('dBones').textContent=P.bones;$('dLvl').textContent=P.lvl;$('dPack').textContent=`${P.pack} / ${stats().packMax}`;
-const rows=UPS.map(u=>{const l=P.up[u.k]-(u.k==='taniere'?1:0),full=l>=u.max,c=u.c(l);return`<div class="up"><div><h3>${u.n}</h3><small>${u.d}</small><div class="pips">${Array.from({length:u.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div><button data-k="${u.k}" ${full||P.bones<c?'disabled':''}>${full?'Maximum':'Améliorer · '+c}</button></div>`});
-const rc=10+P.pack*8,canR=P.pack<stats().packMax&&P.bones>=rc;
-rows.push(`<div class="up"><div><h3>Recruter un loup</h3><small>Un loup solitaire rejoint ta meute : il te suit et chasse les moutons avec toi</small></div><button data-k="recruit" ${canR?'':'disabled'}>${P.pack>=stats().packMax?'Tanière pleine':'Recruter · '+rc}</button></div>`);
-$('ups').innerHTML=rows.join('')}
-$('ups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;
-if(k==='recruit'){const c=10+P.pack*8;if(P.bones<c)return;P.bones-=c;P.pack++;mkPack(P.pack-1);toast('Un nouveau loup rejoint ta meute !','gold')}
-else{const u=UPS.find(x=>x.k===k),l=P.up[k]-(k==='taniere'?1:0),c=u.c(l);if(P.bones<c||l>=u.max)return;P.bones-=c;P.up[k]++;if(k==='taniere')buildDenDeco(P.up.taniere)}
-sChime();save();renderDen()});
-function openDen(){G.state='den';const s=stats();P.hp=Math.min(s.maxHp,P.hp+s.maxHp*.25);renderDen();$('den').classList.remove('hide')}
-function closeDen(){G.state='play';$('den').classList.add('hide');save()}
-$('leave').onclick=closeDen;
-$('sleep').onclick=()=>{const s=stats();P.hp=s.maxHp;P.st=s.maxSt;P.en=Math.max(20,P.en-15);G.day=.46;G.menace=Math.max(0,G.menace-1.5);toast('La nuit tombe. La pleine lune se lève…','gold');closeDen()};
-
-/* ---------- update ---------- */
-const tmp=V(),camT=V();
-function updatePlayer(dt){const s=stats();
-let ix=0,iz=0;if(keys.has('KeyW')||keys.has('ArrowUp'))iz+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))iz-=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))ix-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))ix+=1;
-if(joy.id!==null){ix+=joy.vx;iz-=joy.vy}const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
-const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=-fz,rz=fx;let mx=fx*iz+rx*ix,mz=fz*iz+rz*ix;const mag=Math.hypot(mx,mz);
-const sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight')||sprintT)&&mag>.1&&P.st>2&&!P.stalk;
-let tsp=P.stalk?s.walk*.5:sprint?s.walk*2.1:s.walk;if(P.en<=0)tsp*=.7;
-P.biteCd-=dt;P.biteT-=dt;P.inv-=dt;P.howlCd-=dt;P.revealT-=dt;P.huntT-=dt;
-if(P.eatT>0){P.eatT-=dt;mx=mz=0}
-if(!P.air){const want=V(mx,0,mz).multiplyScalar(mag>.05?tsp:0);P.vel.x=damp(P.vel.x,want.x,mag>.05?8:10,dt);P.vel.z=damp(P.vel.z,want.z,mag>.05?8:10,dt);if(mag>.1&&P.eatT<=0)P.yaw+=angDiff(P.yaw,Math.atan2(mx,mz))*Math.min(1,dt*10)}
-if(sprint&&!P.air)P.st-=dt*22;else P.st=Math.min(s.maxSt,P.st+dt*(P.stalk?18:12));if(P.st<0)P.st=0;
-P.en-=dt*(.32+(sprint?.5:0));if(P.en<0){P.en=0;P.hp-=dt*1.5;if(P.hp<=0)die()}else if(P.en>45)P.hp=Math.min(s.maxHp,P.hp+dt*1.2);
-// bite
-if(biteQ&&P.biteCd<=0&&P.eatT<=0){P.biteCd=.5;P.biteT=.28;P.huntT=6;sBite();const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));if(!P.air)P.vel.addScaledVector(f,4);
-let best=null,bd=1e9;for(const sh of sheep){if(!sh.alive)continue;tmp.set(sh.pos.x-P.pos.x,0,sh.pos.z-P.pos.z);const d=tmp.length();if(d<s.reach+.4+sh.T.rad*sh.T.sc&&tmp.normalize().dot(f)>.25&&d<bd){bd=d;best=sh}}
-if(best)hitPrey(best,s.bite,false);else{for(const d of dogs){if(d.state==='kennel'||d.state==='flee')continue;tmp.set(d.pos.x-P.pos.x,0,d.pos.z-P.pos.z);const dd=tmp.length();if(dd<s.reach+.4&&tmp.normalize().dot(f)>.2){hitDog(d);break}}}}
-biteQ=false;
-// pounce
-if(jumpQ&&!P.air&&P.eatT<=0&&P.st>=14){P.st-=14;P.air=true;P.vy=7.2;const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));P.vel.copy(f.multiplyScalar(Math.max(s.walk*2.2,Math.hypot(P.vel.x,P.vel.z)+5)));P.huntT=6}
-jumpQ=false;
-// howl
-if(howlQ){if(P.howlCd<=0){P.howlCd=18;P.revealT=14;sHowl();toast('Ton hurlement résonne : les troupeaux apparaissent sur la carte');for(const p of packW){p.state='follow';p.tgt=null}for(const sh of sheep)if(sh.alive&&d2(sh.pos,P.pos)<60)sh.flee=3;for(const d of dogs)if(d.state==='patrol'&&d2(d.pos,P.pos)<70){d.state='chase';sBark(d.pos)}}else toast(`Encore ${Math.ceil(P.howlCd)} s avant de pouvoir hurler`)}
-howlQ=false;
-// move
-P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;pushOut(P.pos,.6*P.size);const dc=Math.hypot(P.pos.x,P.pos.z);if(dc>WORLD){P.pos.x*=WORLD/dc;P.pos.z*=WORLD/dc}
-const gy=H(P.pos.x,P.pos.z);
-if(P.air){P.vy-=22*dt;P.pos.y+=P.vy*dt;if(P.pos.y<=gy){P.pos.y=gy;P.air=false;P.vy=0;burst(V(P.pos.x,gy+.2,P.pos.z),0x8a8070,6,3,.5,.5);
-let best=null,bd=2.4*P.size+.5;for(const sh of sheep){if(!sh.alive)continue;const d=d2(sh.pos,P.pos)-sh.T.rad*sh.T.sc;if(d<bd){bd=d;best=sh}}if(best)hitPrey(best,s.bite*2,false);else for(const d of dogs)if(d.state!=='kennel'&&d.state!=='flee'&&d2(d.pos,P.pos)<2.2*P.size){hitDog(d);hitDog(d)}}}
-else P.pos.y=damp(P.pos.y,gy,25,dt);
-// den
-const nearDen=d2(P.pos,DEN_IN)<5;$('prompt').classList.toggle('hide',!nearDen);if(useQ&&nearDen)openDen();useQ=false;
-const sp=Math.hypot(P.vel.x,P.vel.z);
-W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;W.root.scale.setScalar(P.size);
-animWolf(W,dt,P.eatT>0?0:sp,{stalk:P.stalk,air:P.air,bite:P.biteT>0,eat:P.eatT>0,snarl:G.menace>2});
-W.eyeGlow.forEach(g=>g.material.opacity=.25+night()*.45)}
-
-function detectMul(isPlayer){return(1-night()*.35)*(isPlayer&&P.stalk?.55:1)}
-function updSheep(dt){const ws=wolves();for(const s of sheep){if(!s.alive)continue;const T=s.T,A=T.atk;
-let near=null,nd=1e9;for(const w of ws){const d=d2(w.pos,s.pos);if(d<nd){nd=d;near=w}}
-s.flee-=dt;s.cd-=dt;s.angry-=dt;s.hurtT-=dt;
-const fear=(T.fear+G.menace*1.5)*detectMul(near&&near.me),dP=d2(P.pos,s.pos);
-if(A&&s.cd<=0&&dP<A.r*2.5&&(s.angry>0||(!A.hurtOnly&&dP<A.r*detectMul(true)+1))){
-if(s.state!=='charge'){s.state='charge';preySnd(s);if(G.time-(G.chargeT||-9)>6){G.chargeT=G.time;toast(`${T.le} te charge !`,'warn')}}
-s.yaw+=angDiff(s.yaw,Math.atan2(P.pos.x-s.pos.x,P.pos.z-s.pos.z))*Math.min(1,dt*7);s.pos.x+=Math.sin(s.yaw)*A.spd*dt;s.pos.z+=Math.cos(s.yaw)*A.spd*dt;s.hop+=dt*12;
-if(dP<T.rad*T.sc+.9*P.size+.4){hurt(A.dmg,s.pos);s.cd=2.4;s.angry=0;s.flee=2.5;s.state='flee'}}
-else if(nd<fear||s.flee>0){if(s.state!=='flee'){s.state='flee';if(rand()<.6)preySnd(s)}
-const dir=V(s.pos.x-near.pos.x,0,s.pos.z-near.pos.z).normalize();const ang=Math.atan2(dir.x,dir.z)+(T.zig?Math.sin(G.time*7+s.hop)*1.3:Math.sin(G.time*2+s.hop)*.5);s.yaw+=angDiff(s.yaw,ang)*Math.min(1,dt*(T.zig?10:6));const sp=T.spd*(s.hurtT>0?.55:1);s.pos.x+=Math.sin(s.yaw)*sp*dt;s.pos.z+=Math.cos(s.yaw)*sp*dt;s.hop+=dt*(T.zig?18:14);if(nd>fear*1.6&&s.flee<=0){s.state='graze';pickGraze(s)}}
-else{s.state='graze';s.t-=dt;const dx=s.tx-s.pos.x,dz=s.tz-s.pos.z,dd=Math.hypot(dx,dz),ws2=T.zig?1.6:1.1;if(dd>.6){s.yaw+=angDiff(s.yaw,Math.atan2(dx,dz))*Math.min(1,dt*3);s.pos.x+=Math.sin(s.yaw)*ws2*dt;s.pos.z+=Math.cos(s.yaw)*ws2*dt;s.hop+=dt*(T.zig?9:4)}if(s.t<=0)pickGraze(s);s.bt-=dt;if(s.bt<=0){s.bt=R(8,30);preySnd(s)}}
-const f=s.f,rr=T.rad*T.sc,dx=s.pos.x-f.x,dz=s.pos.z-f.z,dd=Math.hypot(dx,dz);if(dd>f.r-.7-rr){s.pos.x=f.x+dx/dd*(f.r-.7-rr);s.pos.z=f.z+dz/dd*(f.r-.7-rr)}
-for(const o of sheep){if(o===s||!o.alive)continue;const md=rr+o.T.rad*o.T.sc+.15,ox=s.pos.x-o.pos.x,oz=s.pos.z-o.pos.z,od=Math.hypot(ox,oz);if(od<md&&od>1e-3){s.pos.x+=ox/od*(md-od)*.5;s.pos.z+=oz/od*(md-od)*.5}}
-const mv=s.state!=='graze',hh=T.zig?(mv?.45:.06):(mv?.3*T.sc:.04);s.pos.y=H(s.pos.x,s.pos.z)+Math.abs(Math.sin(s.hop))*hh;if(s.A){s.pos.y=H(s.pos.x,s.pos.z);play(s.A,s.state==='graze'?(Math.hypot(s.tx-s.pos.x,s.tz-s.pos.z)>.6?'walk':'eat'):'run',s.state==='graze'?.8:1.2)}s.m.position.copy(s.pos);s.m.rotation.y=s.yaw;s.m.rotation.x=mv&&!T.zig&&!s.A?Math.sin(s.hop)*.1:0;s.m.rotation.z=s.hurtT>0?Math.sin(G.time*40)*.12:0}
-for(const f of FARMS){f.respawn=f.respawn.filter(t=>{if(G.time>t&&d2(P.pos,f)>55){const s=sheep.find(x=>x.f===f&&!x.alive);if(s)placeSheep(s);return false}return true})}}
-
-function moveTo(e,tx,tz,sp,dt,turn=8){const dx=tx-e.pos.x,dz=tz-e.pos.z,d=Math.hypot(dx,dz);if(d<.3)return d;e.yaw+=angDiff(e.yaw,Math.atan2(dx,dz))*Math.min(1,dt*turn);const st=Math.min(d,sp*dt);e.pos.x+=Math.sin(e.yaw)*st;e.pos.z+=Math.cos(e.yaw)*st;pushOut(e.pos,.4);return d}
-function updDogs(dt){const ws=wolves(),want=1+Math.floor(G.menace/2);
-for(const f of FARMS){let i=0;for(const d of dogs){if(d.f!==f)continue;i++;if(i<=want&&d.state==='kennel'){d.state='patrol';d.hp=3;d.pos.set(f.hx,0,f.hz);d.m.visible=true}else if(i>want&&d.state==='patrol'&&G.menace<.5&&i>1){d.state='kennel';d.m.visible=false}}}
-for(const d of dogs){if(d.state==='kennel')continue;const f=d.f;d.cd-=dt;let sp=0;
-let near=null,nd=1e9;for(const w of ws){const dd=d2(w.pos,d.pos);if(dd<nd){nd=dd;near=w}}
-if(d.state==='patrol'){d.a+=dt*.12;const tx=f.x+Math.cos(d.a)*(f.r+3),tz=f.z+Math.sin(d.a)*(f.r+3);moveTo(d,tx,tz,4.2,dt);sp=4.2;
-const range=(26+G.menace*3)*detectMul(near&&near.me);if(nd<range&&d2(near.pos,f)<f.r+60){d.state='chase';sBark(d.pos);if(near.me&&f.alarm<=0)toast('Un chien de berger t\'a repéré ! Fuis ou mords-le','warn');f.alarm=8}}
-else if(d.state==='chase'){if(!near||d2(near.pos,f)>f.r+90){d.state='patrol';continue}sp=11.2+G.menace*.5;moveTo(d,near.pos.x,near.pos.z,sp,dt,10);d.barkT-=dt;if(d.barkT<=0){d.barkT=R(1,2.5);sBark(d.pos)}
-if(nd<1.5*(near.me?P.size:1)+.3&&d.cd<=0){d.cd=1.1;if(near.me)hurt(9+G.menace*1.5,d.pos);else{const p=near.pk;const dir=V(p.pos.x-d.pos.x,0,p.pos.z-d.pos.z).normalize();p.pos.addScaledVector(dir,3);p.state='follow';p.tgt=null}}}
-else if(d.state==='flee'){d.t-=dt;sp=9;moveTo(d,f.hx,f.hz,sp,dt);if(d.t<=0){d.state='patrol';d.hp=3}}
-d.ph+=dt*sp*1.8;d.pos.y=H(d.pos.x,d.pos.z)+(sp>6?Math.abs(Math.sin(d.ph))*.18:0);if(d.A){d.pos.y=H(d.pos.x,d.pos.z);play(d.A,sp>6?'run':sp>.5?'walk':'idle',sp>6?1.2:1)}d.m.position.copy(d.pos);d.m.rotation.y=d.yaw}}
-
-function updFarmers(dt){const want=1+Math.floor(G.menace/2.5);
-for(const f of FARMS){let i=0;for(const p of farmers){if(p.f!==f||p.battue)continue;i++;if(i<=want&&(p.state==='home'||p.state==='off')){p.state='patrol';p.pos.set(f.hx+R(-3,3),0,f.hz+R(-3,3));p.g.visible=true;p.t=0}}}
-if(G.menace>=4&&G.time>G.battueT){G.battueT=G.time+75;let n=0;for(const p of farmers){if(n>=2)break;if(p.state==='home'||p.state==='off'){const a=rand()*6.28;p.pos.set(P.pos.x+Math.cos(a)*55,0,P.pos.z+Math.sin(a)*55);pushOut(p.pos,1);p.battue=true;p.state='hunt';p.life=80;p.g.visible=true;n++}}if(n)toast('Battue ! Des fermiers te traquent avec leurs torches','warn')}
-for(const p of farmers){if(p.state==='home'||p.state==='off')continue;const f=p.f;p.cd-=dt;let sp=0;const dP=d2(P.pos,p.pos);
-const sight=24*detectMul(true);
-if(p.state==='patrol'){p.t-=dt;if(p.t<=0){const a=rand()*6.28,r=f.r+R(2,10);p.tx=f.x+Math.cos(a)*r;p.tz=f.z+Math.sin(a)*r;p.t=R(5,12)}sp=moveTo(p,p.tx,p.tz,2.6,dt,4)>.4?2.6:0;
-if(dP<sight||f.alarm>0&&dP<45){p.state='alert';if(dP<sight)toast('« Au loup ! » Un fermier arrive avec sa torche','warn');f.alarm=10;for(const d of dogs)if(d.f===f&&d.state==='patrol')d.state='chase'}}
-else{sp=p.battue?6.6:6;moveTo(p,P.pos.x,P.pos.z,dP>1.6?sp:0,dt,6);
-if(dP<2.2*P.size&&p.cd<=0){p.cd=1.3;hurt(16+G.menace*2,p.pos);burst(V(P.pos.x,P.pos.y+1.2,P.pos.z),0xff8a30,12,5,.5,.6)}
-if(p.battue){p.life-=dt;if(p.life<=0||dP>150){p.battue=false;p.state='off';p.g.visible=false}}
-else if(d2(P.pos,f)>f.r+70){p.state='patrol';p.t=0}}
-f.alarm-=dt;p.ph+=dt*sp*2;p.pos.y=H(p.pos.x,p.pos.z)+Math.abs(Math.sin(p.ph))*.06;if(p.A){p.pos.y=H(p.pos.x,p.pos.z);play(p.A,sp>4?'run':sp>.5?'walk':'idle')}p.g.position.copy(p.pos);p.g.rotation.y=p.yaw;
-p.arm.rotation.x=p.state==='alert'||p.state==='hunt'?-1.2+Math.sin(G.time*9)*.5:-.3;p.gl.material.opacity=.7+Math.sin(G.time*20+p.ph)*.2}
-for(const f of FARMS)f.alarm=Math.max(0,f.alarm-dt)}
-
-function updPack(dt){packW.forEach((p,i)=>{let sp=0;
-if(p.eat>0){p.eat-=dt}
-else if(p.state==='follow'){const a=P.yaw+Math.PI+(i-(packW.length-1)/2)*.7,tx=P.pos.x+Math.sin(a)*(3+i*.6),tz=P.pos.z+Math.cos(a)*(3+i*.6);const d=d2(p.pos,{x:tx,z:tz});const ps=Math.hypot(P.vel.x,P.vel.z);sp=d>1?Math.min(14,Math.max(ps,d*2.2)):0;moveTo(p,tx,tz,sp,dt,8);if(d<1.2)p.yaw+=angDiff(p.yaw,P.yaw)*dt*4;
-if(P.huntT>0){let best=null,bd=34;for(const s of sheep){if(!s.alive)continue;const dd=d2(s.pos,p.pos)+s.T.hp*5;if(dd<bd){bd=dd;best=s}}if(best){p.tgt=best;p.state='hunt'}}}
-else if(p.state==='hunt'){const s=p.tgt;if(!s||!s.alive||d2(p.pos,P.pos)>55){p.state='follow';p.tgt=null}else{sp=12.5;const d=moveTo(p,s.pos.x,s.pos.z,sp,dt,9);p.cd-=dt;if(d<1.3+s.T.rad*s.T.sc&&p.cd<=0){p.cd=.8;hitPrey(s,1,true);if(!s.alive){p.eat=1.2;p.state='follow';p.tgt=null}}}}
-const dc=Math.hypot(p.pos.x,p.pos.z);if(dc>WORLD){p.pos.x*=WORLD/dc;p.pos.z*=WORLD/dc}
-p.pos.y=damp(p.pos.y,H(p.pos.x,p.pos.z),20,dt);p.w.root.position.copy(p.pos);p.w.root.rotation.y=p.yaw;animWolf(p.w,dt,p.eat>0?0:sp,{eat:p.eat>0,stalk:P.stalk&&p.state==='follow'})})}
-
-const cMoon=new THREE.Color('#d2dcf2'),cSun=new THREE.Color('#fff0d6'),hN=new THREE.Color('#3d5080'),hD=new THREE.Color('#c4d4ea'),gN=new THREE.Color('#0a0e18'),gD=new THREE.Color('#4a5a38'),tc=new THREE.Color();
-function updWorld(dt){G.day=(G.day+dt/420)%1;const n=night();
-tc.copy(SKY_D).lerp(SKY_N,n);scene.background.copy(tc);scene.fog.color.copy(tc);scene.fog.far=lerp(380,300,n);
-hemi.color.copy(hD).lerp(hN,n);hemi.groundColor.copy(gD).lerp(gN,n);hemi.intensity=lerp(1.1,1.0,n);
-keyL.color.copy(cSun).lerp(cMoon,n);keyL.intensity=lerp(2.6,1.7,n);
-const dir=tmp.copy(SUN_DIR).lerp(MOON_DIR,n).normalize();keyL.position.copy(P.pos).addScaledVector(dir,90);keyL.target.position.copy(P.pos);
-moon.position.copy(camera.position).addScaledVector(MOON_DIR,650);halo.position.copy(moon.position);moon.material.opacity=n;halo.material.opacity=.35*n;stars.position.copy(camera.position);stars.material.opacity=n;
-winMat.emissiveIntensity=.3+n*1.4;for(const f of FARMS)f.lamp.intensity=4+n*12;
-G.menace=Math.max(0,G.menace-dt*.006);
-denRing.material.opacity=.3+Math.sin(G.time*3)*.2;denRing.scale.setScalar(1+Math.sin(G.time*3)*.05)}
-
-function updCamera(dt){const sz=Math.sqrt(P.size);camT.x=damp(camT.x,P.pos.x,12,dt);camT.z=damp(camT.z,P.pos.z,12,dt);camT.y=damp(camT.y,P.pos.y+1.5*P.size,8,dt);
-const sp=Math.hypot(P.vel.x,P.vel.z);if(sp>2&&G.time-lastDrag>1.4&&!P.air)camYaw+=angDiff(camYaw,P.yaw+Math.PI)*Math.min(1,dt*1.2);
-const dist=camDist*sz;const cx=camT.x+Math.sin(camYaw)*Math.cos(camPitch)*dist,cz=camT.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;let cy=camT.y+Math.sin(camPitch)*dist;cy=Math.max(cy,H(cx,cz)+.8);
-camera.position.set(cx,cy,cz);camera.lookAt(camT.x,camT.y+.3,camT.z)}
-
-/* ---------- HUD ---------- */
-const mapC=$('map'),mg=mapC.getContext('2d');let mapT=0;
-function drawMap(){const W2=mapC.width,c=W2/2,k=c/(WORLD+10);mg.clearRect(0,0,W2,W2);mg.save();mg.beginPath();mg.arc(c,c,c-2,0,7);mg.clip();mg.fillStyle='#16231c';mg.fillRect(0,0,W2,W2);
-const X=x=>c+x*k,Z=z=>c+z*k;
-for(const f of FARMS){mg.fillStyle='#4f6b33';mg.beginPath();mg.arc(X(f.x),Z(f.z),f.r*k,0,7);mg.fill();mg.fillStyle='#c9a64a';mg.fillRect(X(f.hx)-4,Z(f.hz)-4,8,8)}
-mg.fillStyle='#f2c230';mg.beginPath();mg.arc(X(DEN.x),Z(DEN.z),7,0,7);mg.fill();mg.fillStyle='#0a0f18';mg.beginPath();mg.arc(X(DEN.x),Z(DEN.z),3,0,7);mg.fill();
-for(const s of sheep)if(s.alive&&(P.revealT>0||d2(s.pos,P.pos)<55)){const z=s.T.hp>2?6:s.T.zig?3:4;mg.fillStyle=s.T.col;mg.fillRect(X(s.pos.x)-z/2,Z(s.pos.z)-z/2,z,z)}
-for(const d of dogs)if(d.state!=='kennel'){mg.fillStyle='#ff5a40';mg.beginPath();mg.arc(X(d.pos.x),Z(d.pos.z),3.5,0,7);mg.fill()}
-for(const p of farmers)if(p.g.visible){mg.fillStyle='#ffa030';mg.beginPath();mg.arc(X(p.pos.x),Z(p.pos.z),4,0,7);mg.fill()}
-for(const p of packW){mg.fillStyle='#b9c2d4';mg.beginPath();mg.arc(X(p.pos.x),Z(p.pos.z),3,0,7);mg.fill()}
-mg.translate(X(P.pos.x),Z(P.pos.z));mg.rotate(-P.yaw+Math.PI);mg.fillStyle='#fff';mg.beginPath();mg.moveTo(0,-9);mg.lineTo(6,7);mg.lineTo(-6,7);mg.closePath();mg.fill();mg.restore()}
-const pips=[...document.querySelectorAll('#menace s')];
-function hud(dt){const s=stats();$('hp').firstElementChild.style.width=clamp(P.hp/s.maxHp,0,1)*100+'%';$('en').firstElementChild.style.width=clamp(P.en/s.maxEn,0,1)*100+'%';$('st').firstElementChild.style.width=clamp(P.st/s.maxSt,0,1)*100+'%';$('xp').firstElementChild.style.width=clamp(P.xp/xpNeed(),0,1)*100+'%';
-$('hpN').textContent=Math.ceil(Math.max(0,P.hp));$('enN').textContent=Math.ceil(P.en);$('lvl').textContent='Niv. '+P.lvl;$('bones').textContent=P.bones;$('kills').textContent=P.kills;
-pips.forEach((p,i)=>p.classList.toggle('on',G.menace>i+.05));
-$('timeL').textContent=night()>.5?'Pleine lune · trophées ×2':'Jour · les fermiers veillent';
-flashT-=dt;$('flash').style.opacity=flashT>0?1:0;
-mapT-=dt;if(mapT<=0){mapT=.12;drawMap()}
-G.tipT-=dt;if(G.tipT<=0&&G.tips<4){const T=MOBILE?['Joystick à gauche pour courir, glisse à droite pour regarder autour','Approche-toi en rampant, puis bondis sur une proie','Les pâturages sont signalés en vert sur la carte','Rapporte tes trophées à la tanière (cercle doré) pour t\'améliorer']:['Approche-toi des animaux en rampant (C), puis bondis (Espace)','Les pâturages sont en vert sur la carte, ta tanière en doré','Les chiens se battent : mords-les (clic) pour les faire fuir','Rapporte tes trophées à la tanière (E) pour t\'améliorer'];toast(T[G.tips++]);G.tipT=9}}
-
-/* ---------- loop ---------- */
-let last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
-for(const A of MIX)if(A.root.visible&&A.root.parent)A.mixer.update(dt);
-if(G.state==='play'){G.time+=dt;updatePlayer(dt);updSheep(dt);updDogs(dt);updFarmers(dt);updPack(dt);updWorld(dt);updParts(dt);hud(dt);G.saveT-=dt;if(G.saveT<=0){G.saveT=10;save()}}
-else if(G.state==='title'){G.time+=dt;camYaw+=dt*.05;animWolf(W,dt,0,{snarl:true});updWorld(0)}
-if(G.state!=='title'||true)updCamera(G.state==='play'?dt:dt);
-renderer.render(scene,camera)}
-
-function start(fresh){if(fresh){try{localStorage.removeItem(KEY)}catch(e){}}else applySave(loadSave());
-P.size=Math.min(1.6,1+(P.lvl-1)*.05);const s=stats();P.hp=s.maxHp;P.en=Math.max(70,P.en);P.st=s.maxSt;
-for(let i=packW.length;i<P.pack;i++)mkPack(i);buildDenDeco(P.up.taniere);
-$('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');
-G.state='play';G.tipT=1.5;audio();sHowl();toast('La pleine lune se lève. La chasse commence…','gold')}
-
-async function boot(){await loadModels((a,b)=>{$('play').textContent=`Chargement des modèles ${a}/${b}…`});spawnAll();W=makeWolf(PAL.main,MOBILE?4:6);scene.add(W.root);
-P.pos.set(DEN_IN.x+Math.sin(DEN.ang)*4,0,DEN_IN.z+Math.cos(DEN.ang)*4);P.pos.y=H(P.pos.x,P.pos.z);P.yaw=DEN.ang;camT.copy(P.pos);
-W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;
-const sv=loadSave();if(sv&&sv.lvl){$('newGame').classList.remove('hide');$('play').textContent=`Reprendre la chasse (niv. ${sv.lvl})`}else $('play').textContent='Commencer la chasse';
-$('play').disabled=false;$('play').onclick=()=>start(false);$('newGame').onclick=()=>start(true);
-const hot=window.claude?.hot;hot?.snapshot?.(()=>snap());
-requestAnimationFrame(frame)}
-boot();
-window.__G={G,P,sheep,dogs,farmers};
-</script>
+<script type="module" src="js/main.js"></script>
+<script>window.__flash=()=>{const f=document.getElementById('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,250)}</script>
 </body>
 </html>
