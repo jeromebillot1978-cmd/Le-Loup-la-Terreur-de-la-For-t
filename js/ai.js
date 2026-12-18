@@ -141,7 +141,7 @@ function updAnimal(a,dt){const s=a.s,v=a.v;
   else{a.state='graze';a.t-=dt;const d=Math.hypot(a.tx-a.pos.x,a.tz-a.pos.z);if(d>.5){sp=s.zig&&s.vis==='bird'?1.3:s.k==='lapin'?2:1;moveTo(a,a.tx,a.tz,sp,dt,3)}else mode.graze=1;if(a.t<=0)pickGraze(a);if(a.snd<=0){a.snd=R(10,35);if(!s.mute&&dP<50)animalSnd(s.snd,a.pos)}}
   const f=a.area.fence;if(f&&(a.state==='graze'||a.state==='flee'||a.state==='charge')){const dx=a.pos.x-f.x,dz=a.pos.z-f.z,dd=Math.hypot(dx,dz),m=f.r-.8-s.rad;if(dd>m){a.pos.x=f.x+dx/dd*m;a.pos.z=f.z+dz/dd*m}}
   if(!f){const dd=d2(a.pos,a.area);if(dd>a.area.r*2.2&&a.state==='graze'){a.tx=a.area.x;a.tz=a.area.z}}
-  pushOut(a.pos,s.rad);a.spd=sp;a.pos.y=H(a.pos.x,a.pos.z);v.root.position.copy(a.pos);v.root.rotation.y=a.yaw;v.anim(dt,sp,mode)}
+  pushOut(a.pos,s.rad);a.spd=sp;a.pos.y=H(a.pos.x,a.pos.z);v.root.position.copy(a.pos);v.root.rotation.y=a.yaw;if(a.state==='flee'||a.state==='charge')mode.flee=1;else if(a.state==='graze'&&dP<fear*1.5){mode.alert=1;mode.graze=0}if(a.hp<s.hp)mode.hurt=1;v.anim(dt,sp,mode)}
 
 /* ---------- chiens ---------- */
 function updDogs(dt){const want={ferme:1+Math.floor(S.threat.ferme/1.6),paturages:2+Math.floor(S.threat.paturages/1.6),elevage:2+Math.floor(S.threat.elevage/1.6)},cnt={ferme:0,paturages:0,elevage:0};

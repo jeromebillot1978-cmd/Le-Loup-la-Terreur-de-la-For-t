@@ -181,7 +181,8 @@ function quadGeo(k){if(QCACHE[k])return QCACHE[k];const v=QV[k],tp=[],pp=[];cons
   const lg=new THREE.CylinderGeometry(v.lr,v.lr*.7,v.h,8);lg.translate(0,-v.h/2,0);const hf=new THREE.CylinderGeometry(v.lr*.8,v.lr*.85,v.h*.12,8);hf.translate(0,-v.h*.94,0);
   const leg=mergeGeometries([tint(lg,v.leg),tint(hf,v.hoof)]);const th=ell(v.lr*1.9,v.h*.32,v.lr*2.2,10,8);th.translate(0,-v.h*.12,0);const thigh=tint(th,v.leg);
   return QCACHE[k]={body:body2,leg:mergeGeometries([leg,thigh]),v}}
-export function buildQuad(k,scale=1){if(MODELS[k]||(k==='belier'&&MODELS.mouton)){const g=glbVisual(MODELS[k]?k:'mouton',MODELS[k]?1:scale);if(g)return g}
+const GLB_ALIAS={belier:'mouton',dogue:'chien',chevre:'mouton',sanglier:'cochon'};
+export function buildQuad(k,scale=1){const gk=MODELS[k]?k:MODELS[GLB_ALIAS[k]]?GLB_ALIAS[k]:null;if(gk){const g=glbVisual(gk,gk===k?1:scale);if(g)return g}
   const G=quadGeo(k),v=G.v,root=new THREE.Group(),body=new THREE.Group();root.add(body);root.scale.setScalar(scale);
   const tm=texMat(v.tex,v.rep),bm=new THREE.Mesh(G.body,[tm,plainMat]);bm.castShadow=true;body.add(bm);
   const lm=v.legTex?tm:plainMat,legs=[];for(const[x,z,f]of[[-v.w*.62,v.L*.36,1],[v.w*.62,v.L*.36,1],[-v.w*.62,-v.L*.34,0],[v.w*.62,-v.L*.34,0]]){const piv=new THREE.Group();piv.position.set(x,v.h+v.bh*.25,z);const m=new THREE.Mesh(G.leg,lm);m.castShadow=true;m.position.y=v.bh*.25;piv.add(m);body.add(piv);legs.push({piv,front:f,off:0})}
@@ -190,7 +191,9 @@ export function buildQuad(k,scale=1){if(MODELS[k]||(k==='belier'&&MODELS.mouton)
 function animQuad(Qd,dt,spd,o){Qd.t+=dt;if(o.rear!==undefined){const k=o.rear?1:0,v=Qd.v;Qd.body.rotation.x=damp(Qd.body.rotation.x,-1.05*k,o.rear?9:12,dt);Qd.body.position.y=damp(Qd.body.position.y,v.L*.42*k,9,dt);Qd.body.position.z=damp(Qd.body.position.z,-v.L*.3*k,9,dt);if(o.rear){for(const l of Qd.legs)l.piv.rotation.x=damp(l.piv.rotation.x,l.front?(o.swipe?-2.1+Math.sin(Qd.t*22+(l.off?1.6:0))*1.3:-1.1+Math.sin(Qd.t*6+(l.off?1:0))*.35):1.05,o.swipe?22:10,dt);return}}if(o.down){Qd.root.rotation.z=damp(Qd.root.rotation.z,1.4,7,dt);Qd.body.position.y=damp(Qd.body.position.y,-Qd.v.h*.6+Qd.v.w*.6,7,dt);for(const l of Qd.legs)l.piv.rotation.x=damp(l.piv.rotation.x,l.front?-.3:.3,6,dt);return}
   Qd.root.rotation.z=damp(Qd.root.rotation.z,o.stagger?Math.sin(Qd.t*30)*.15:0,10,dt);const run=spd>6,hop=Qd.v.hop;Qd.ph+=dt*spd*(hop?2.2:run?1.3/Math.max(Qd.v.h,.3)*.5+.6:2/Math.max(Qd.v.h*1.4,.4));const A=clamp(spd/4,0,1)*(run?.8:.5);
   for(const l of Qd.legs){const off=hop?(l.front?0:Math.PI*.6):run?(l.front?0:Math.PI)+(l.off?.4:0):l.off+(l.front?0:Math.PI*.5);l.piv.rotation.x=damp(l.piv.rotation.x,-Math.sin(Qd.ph+off)*A,18,dt)}
-  Qd.body.position.y=hop?Math.max(0,Math.sin(Qd.ph))*.12*A*3:Math.abs(Math.sin(Qd.ph))*.05*A;Qd.body.rotation.x=damp(Qd.body.rotation.x,o.graze?.1:o.charge?.12:run?Math.sin(Qd.ph)*.05:0,6,dt)}
+  Qd.body.position.y=hop?Math.max(0,Math.sin(Qd.ph))*.12*A*3:Math.abs(Math.sin(Qd.ph))*.05*A;Qd.body.rotation.x=damp(Qd.body.rotation.x,(o.graze?.1:o.charge?.12:run?Math.sin(Qd.ph)*.05:0)+(o.alert?-.09:0)+(o.flee?.05:0),o.alert?3:6,dt);
+  // posture : tête haute et corps raidi en alerte, frisson quand l'animal est blessé
+  if(o.alert&&spd<.5)Qd.body.position.y+=.03+Math.sin(Qd.t*2.1)*.005;if(o.hurt)Qd.root.rotation.z+=Math.sin(Qd.t*40)*.02}
 
 /* ---------- oiseaux ---------- */
 const BV={poule:{s:1,tex:'plumes_poule',head:'#a5582a',comb:'#d11a1a',tail:'#5a2a12',leg:'#e8b030'},coq:{s:1.3,tex:'plumes_coq',head:'#c86a24',comb:'#e01a1a',tail:'#0f2a22',leg:'#e8b030',big:1},canard:{s:1.05,tex:null,body:'#f2efe8',head:'#f2efe8',comb:null,tail:'#e8e4da',leg:'#f08a20',bill:'#f0a020',duck:1}};

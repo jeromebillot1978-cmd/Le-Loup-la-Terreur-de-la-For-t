@@ -81,6 +81,40 @@ P('plain',vc(new THREE.BoxGeometry(2.6,2.6,.2),'#0c0806'),0,1.3,3.02);s.door={x:
 function silo(x,z){const P=placer(x,z,0);P('plain',vc(new THREE.CylinderGeometry(2.4,2.4,10,16),'#8a8f94',.04),0,5,0);P('plain',vc(new THREE.ConeGeometry(2.6,2,16),'#6a6e72'),0,11,0);addCol(x,z,2.6)}
 function doghouse(x,z,ry){const P=placer(x,z,ry);P('wood',uvBox(new THREE.BoxGeometry(1.4,1.1,1.6),1.4,1.1,1.6),0,.55,0);const r=prism(1.7,.8,1.8);r.rotateY(Math.PI/2);P('roof',r,0,1.1,0,Math.PI/2);P('plain',vc(new THREE.BoxGeometry(.6,.7,.05),'#080605'),0,.4,.82)}
 const fenceSets=[];
+/* ---------- détails de ferme : murets de pierre irréguliers, outils, charrette, tonneaux, paille, boue, lanternes ---------- */
+const GLOWS=[];
+function stoneWall(x1,z1,x2,z2){const L=Math.hypot(x2-x1,z2-z1),n=Math.ceil(L/.7),ry=Math.atan2(x2-x1,z2-z1);for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x1,x2,t),z=lerp(z1,z2,t),P=placer(x,z,ry+R(-.15,.15));for(let r=0;r<3;r++){if(rnd()<.12*r)continue;const w=R(.5,.8),h=R(.3,.45),g=new THREE.DodecahedronGeometry(.5,0);g.scale(w,h,R(.6,.9));P('wall',g,R(-.08,.08),.2+r*.36,R(-.1,.1))}addCol(x,z,.5)}}
+function farmDetails(F,RB){
+  // murets de pierre sèche
+  stoneWall(F.x-26,F.z-14,F.x-10,F.z-24);stoneWall(F.x-10,F.z-24,F.x+8,F.z-26);stoneWall(RB.x-30,RB.z-26,RB.x-8,RB.z-34);
+  const props=(x,z,ry)=>{const P=placer(x,z,ry);
+    // charrette
+    P('wood',uvBox(new THREE.BoxGeometry(2,.15,3.2),2,.15,3.2),0,.9,0);for(const s of[-1,1]){P('wood',uvBox(new THREE.BoxGeometry(.1,.5,3.2),.1,.5,3.2),s*.95,1.2,0);const wh=new THREE.TorusGeometry(.6,.07,6,14);wh.rotateY(Math.PI/2);P('plain',vc(wh,'#3a2a1a'),s*1.1,.62,-.6);}
+    P('wood',uvBox(new THREE.BoxGeometry(.12,.12,2.4),.12,.12,2.4),.4,.75,2.6,.08);P('wood',uvBox(new THREE.BoxGeometry(.12,.12,2.4),.12,.12,2.4),-.4,.75,2.6,-.08);
+    for(let i=0;i<3;i++)P('plain',vc(new THREE.CylinderGeometry(.5,.5,.9,10),'#c9a64a',.12),R(-.4,.4),1.4,-1+i*.9,Math.PI/2*0);
+    // tonneaux
+    for(let i=0;i<3;i++){const g=new THREE.CylinderGeometry(.42,.42,1,12,3),p=g.attributes.position;for(let k=0;k<p.count;k++){const y=p.getY(k),f=1+(.25-y*y)*.4;p.setX(k,p.getX(k)*f);p.setZ(k,p.getZ(k)*f)}P('plain',vc(g,'#5a3a22',.1),3.2+i*.9,.5,R(-.3,.3))}
+    // fourche et pelle appuyées
+    for(const[o,c]of[[0,'#6a5034'],[.5,'#5a4430']]){const h=new THREE.CylinderGeometry(.03,.03,1.9,5);h.rotateX(.3);P('plain',vc(h,c),5.4+o,.95,-1.1+o*.2)}
+    // paille éparse
+    for(let i=0;i<26;i++){const g=new THREE.BoxGeometry(R(.3,.7),.02,.04);g.rotateY(rnd()*6.28);P('plain',vc(g,'#d8b660',.2),R(-4,6),.04,R(-3,4))}
+    addCol(x,z,2.2)};
+  props(F.x+9,F.z+8,-.3);props(RB.x+6,RB.z+16,.6);
+  // boue devant les granges et l'enclos
+  const mud=[];for(const[cx,cz,n]of[[F.x+20,F.z+24,9],[F.x-14,F.z+27,7],[SITES.paddock.x,SITES.paddock.z,12],[RB.x,RB.z+12,10],[SITES.goatPen.x,SITES.goatPen.z,6]])for(let i=0;i<n;i++){const x=cx+R(-6,6),z=cz+R(-6,6),r=R(1,2.6),g=new THREE.CircleGeometry(r,12);const p=g.attributes.position;for(let k=1;k<p.count;k++){const f=.7+hash2(x+k,z)*.5;p.setX(k,p.getX(k)*f);p.setY(k,p.getY(k)*f)}g.rotateX(-Math.PI/2);const c=g.attributes.position;for(let k=0;k<c.count;k++){const px=c.getX(k)+x,pz=c.getZ(k)+z;c.setXYZ(k,px,H(px,pz)+.04,pz)}mud.push(vc(g,'#2a1e14',.15))}
+  if(mud.length){const m=new THREE.Mesh(mergeGeometries(mud),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false,transparent:true,opacity:.82}));m.receiveShadow=true;S.scene.add(m);S.mudMesh=m}
+  // lanternes (émissives + halo additif, aucune ombre projetée)
+  const lantern=(x,z,ly=2.2)=>{const y=H(x,z),P=placer(x,z,0);P('plain',vc(new THREE.CylinderGeometry(.05,.07,ly,6),'#2a2420'),0,ly/2,0);const b=new THREE.Mesh(new THREE.BoxGeometry(.22,.3,.22),winMat);b.position.set(x,y+ly+.1,z);S.scene.add(b);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffa850,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));sp.scale.setScalar(3.2);sp.position.copy(b.position);S.scene.add(sp);GLOWS.push(sp)};
+  for(const[x,z]of[[F.x+4,F.z+6],[F.x-6,F.z+5],[F.x+20,F.z+22],[F.x-15,F.z+26],[RB.x+4,RB.z+11],[RB.x-8,RB.z+30],[SITES.fold.x+3,SITES.fold.z+4],[SITES.henhouse.x+3,SITES.henhouse.z+3]])lantern(x,z);
+}
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,220,160,1)');gr.addColorStop(.35,'rgba(255,160,70,.35)');gr.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+/* ---------- falaises de montagne (dalles rocheuses instanciées sur les pentes raides) ---------- */
+function cliffs(){const g=new THREE.BoxGeometry(1,1,1,3,4,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*7+y*5)*Math.cos(z*6+y*3);p.setXYZ(i,x*(1+n*.18),y+n*.06,z*(1+Math.sin(y*9+x*4)*.15))}g.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({map:T('roche',1),normalMap:T('roche_n',1,true),roughness:.95,color:0x8a8780});const Q=S.Q,N=Math.round(260*Q.trees+60),M=new THREE.InstancedMesh(g,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion();let n=0;
+  for(let t=0;t<N*12&&n<N;t++){const x=R(-WR,WR),z=R(-WR,-150);if(zoneAt(x,z)!=='montagnes'||Math.hypot(x,z)>WR-6)continue;const y=H(x,z),gx=H(x+2,z)-H(x-2,z),gz=H(x,z+2)-H(x,z-2),sl=Math.hypot(gx,gz)/4;if(sl<.55||blocked(x,z,4))continue;
+    const s=R(3,7);q.setFromEuler(new THREE.Euler(R(-.2,.2),Math.atan2(gx,gz)+R(-.4,.4),R(-.2,.2)));m4.compose(V(x,y+s*.15,z),q,V(s*R(1,1.8),s*R(1.4,2.6),s*R(.6,1)));M.setMatrixAt(n++,m4);addCol(x,z,s*.6)}
+  M.count=n;M.castShadow=Q.shadow&&!MOBILE;M.receiveShadow=true;S.scene.add(M)}
 function fence(f,gateAng=null){const segs=Math.round(f.r*2*Math.PI/3);for(let i=0;i<segs;i++){const a=i/segs*6.283,a2=(i+1)/segs*6.283;const x=f.x+Math.cos(a)*f.r,z=f.z+Math.sin(a)*f.r,x2=f.x+Math.cos(a2)*f.r,z2=f.z+Math.sin(a2)*f.r;fenceSets.push({x,z,x2,z2,gate:gateAng!==null&&Math.abs(((a+a2)/2-gateAng+Math.PI*3)%(Math.PI*2)-Math.PI)<.09})}}
 function rockMound(x,z,ry,big=1,dark=false){const parts=[];for(let i=0;i<16;i++){const a=Math.PI*.17+i/15*Math.PI*1.66,r=R(4,5.5)*big,g=new THREE.IcosahedronGeometry(1,1);const s=R(1.6,3)*big;g.scale(s,s*R(.9,1.5),s);g.translate(Math.sin(a)*r,s*.6,Math.cos(a)*r-1);parts.push(g)}
 for(let i=0;i<5;i++){const g=new THREE.IcosahedronGeometry(1,1);const s=R(2.4,3.2)*big;g.scale(s,s*.8,s);g.translate(R(-3,3)*big,(5+R(0,1.5))*big,R(-5,-1)*big);parts.push(g)}
@@ -140,7 +174,7 @@ export function updateEnv(dt,focus){
   if(S.renderer)S.renderer.toneMappingExposure=lerp(1.12,1.45,n)+mo*.08-ENV.storm*.1;
   WIND.uTime.value=S.time;WIND.uWind.value=.55+ENV.rain*.6+ENV.storm*1.4;
   ENV.wet=clamp((ENV.wet||0)+(ENV.rain>.3?dt*.05:-dt*.008),0,1);TERRAIN.uWet.value=ENV.wet*(S.Q.weatherFx?1:.6);
-  winMat.emissiveIntensity=.2+n*1.6;if(farmLight){farmLight.intensity=n*16;ranchLight.intensity=n*16}
+  winMat.emissiveIntensity=.2+n*1.6;for(const g of GLOWS)g.material.opacity=n*.85*(1-ENV.fog*.3);if(S.mudMesh)S.mudMesh.material.roughness=.35-ENV.wet*.3;if(farmLight){farmLight.intensity=n*16;ranchLight.intensity=n*16}
   for(const m of grassMats)if(m.userData.u)m.userData.u.uTime.value=S.time,m.userData.u.uWind.value=.6+ENV.rain*.8+ENV.storm*1.2;
   // pluie
   rain.visible=ENV.rain>.05;if(rain.visible){rain.material.opacity=ENV.rain*.55;const p=rainPos,c=S.camera.position;for(let i=0;i<p.count;i+=2){let x=p.getX(i),y=p.getY(i)-dt*28,z=p.getZ(i);if(y<c.y-14||Math.abs(x-c.x)>32||Math.abs(z-c.z)>32){x=c.x+(Math.random()-.5)*64;z=c.z+(Math.random()-.5)*64;y=c.y+10+Math.random()*16}p.setXYZ(i,x,y,z);p.setXYZ(i+1,x+.05,y+.9,z)}p.needsUpdate=true}
@@ -251,8 +285,9 @@ export function buildWorld(){
   // clôtures (instanciées, bois)
   {const woodMat=new THREE.MeshStandardMaterial({map:T('bois_grange',1),roughness:1});const post=uvBox(new THREE.BoxGeometry(.2,1.4,.2),.2,1.4,.2,1.4);post.translate(0,.7,0);const rail=uvBox(new THREE.BoxGeometry(.09,.16,1),.09,.16,1,1.4);
    const PM=new THREE.InstancedMesh(post,woodMat,fenceSets.length),RM=new THREE.InstancedMesh(rail,woodMat,fenceSets.length*2);let k=0;
-   fenceSets.forEach((f,i)=>{m4.compose(V(f.x,H(f.x,f.z),f.z),q.identity(),V(1,1,1));PM.setMatrixAt(i,m4);if(f.gate)return;const mx=(f.x+f.x2)/2,mz=(f.z+f.z2)/2,len=Math.hypot(f.x2-f.x,f.z2-f.z),yy=H(mx,mz);q.setFromAxisAngle(V(0,1,0),Math.atan2(f.x2-f.x,f.z2-f.z));for(const hh of[.55,1.1]){m4.compose(V(mx,yy+hh,mz),q,V(1,1,len));RM.setMatrixAt(k++,m4)}});
+   fenceSets.forEach((f,i)=>{const hz=hash2(f.x*1.3,f.z*.7);q.setFromEuler(new THREE.Euler((hz-.5)*.16,hz*6,(hash2(f.z,f.x)-.5)*.16));m4.compose(V(f.x,H(f.x,f.z)-.05,f.z),q,V(1,.85+hz*.3,1));PM.setMatrixAt(i,m4);if(f.gate)return;const mx=(f.x+f.x2)/2,mz=(f.z+f.z2)/2,len=Math.hypot(f.x2-f.x,f.z2-f.z),yy=H(mx,mz);q.setFromAxisAngle(V(0,1,0),Math.atan2(f.x2-f.x,f.z2-f.z));const sag=hash2(mx,mz);for(const hh of[.55,1.1]){if(hh>1&&sag>.9)continue;const qq=q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((sag-.5)*.12,0,(sag-.5)*.2)));m4.compose(V(mx,yy+hh-(sag>.75?.12:0),mz),qq,V(1,1,len));RM.setMatrixAt(k++,m4)}});
    RM.count=k;PM.castShadow=RM.castShadow=Q.shadow&&!MOBILE;scene.add(PM,RM)}
+  farmDetails(F,RB);cliffs();
   // fusion des bâtiments par matériau
   const mats={wall:new THREE.MeshStandardMaterial({map:T('mur_pierre'),roughness:.95}),roof:new THREE.MeshStandardMaterial({map:T('tuiles'),roughness:.9}),wood:new THREE.MeshStandardMaterial({map:T('bois_grange'),roughness:.95}),plain:vcMat};
   for(const k in BUCKET){if(!BUCKET[k].length)continue;const m=new THREE.Mesh(mergeGeometries(BUCKET[k]),mats[k]);m.castShadow=Q.shadow;m.receiveShadow=true;scene.add(m)}
