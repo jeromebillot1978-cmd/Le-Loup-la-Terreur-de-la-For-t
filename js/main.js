@@ -19,7 +19,7 @@ addEventListener('resize',()=>{S.camera.aspect=innerWidth/innerHeight;S.camera.u
 
 /* ---------- commandes ---------- */
 const inp={mx:0,mz:0,sprint:false,walk:false,stealth:false,act:new Set()};S.input=inp;const keys=new Set();let sprintT=false;
-const ACT={Space:'jump',KeyF:'bite',KeyH:'howl',KeyR:'feroce',KeyG:'growl',KeyX:'sleep'};
+const ACT={Space:'jump',KeyF:'bite',KeyH:'howl',KeyR:'feroce',KeyG:'growl',KeyX:'sleep',KeyV:'dodge'};
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
   if(S.state==='play'){if(ACT[e.code])inp.act.add(ACT[e.code]);if(e.code==='KeyC'||e.code==='ControlLeft')toggleStealth();if(e.code==='KeyE')useKey();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
   else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false);else if(S.state==='den'&&(e.code==='Escape'||e.code==='KeyE'))closeDen()});
@@ -31,6 +31,7 @@ function readKeys(){let x=0,z=0;if(keys.has('KeyW')||keys.has('ArrowUp'))z+=1;if
 const canvas=$('c'),joy={id:null,x:0,y:0,vx:0,vy:0},look={id:null};
 canvas.addEventListener('pointerdown',e=>{if(S.state!=='play')return;audioInit();
   if(e.pointerType==='touch'&&e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.x=e.clientX;joy.y=e.clientY;joy.vx=joy.vy=0;const j=$('joy');j.classList.remove('hide');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';$('knob').style.transform='';return}
+  if(e.button===2){inp.act.add('dodge');return}
   if(look.id===null)Object.assign(look,{id:e.pointerId,x:e.clientX,y:e.clientY,moved:0,btn:e.button,touch:e.pointerType==='touch'})});
 addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),m=52;if(l>m){dx*=m/l;dy*=m/l}joy.vx=dx/m;joy.vy=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;return}
   if(e.pointerId===look.id){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.moved+=Math.abs(dx)+Math.abs(dy);if(look.moved>6)camInput(dx,dy,look.touch)}});
@@ -50,7 +51,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 
 /* ---------- démarrage ---------- */
 let last=performance.now(),frames=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(S.hitstop>0){S.hitstop-=dt;dt*=.1}else if(S.slowmo>0){S.slowmo-=dt;dt*=.35}S.time+=dt;
   if(S.state==='play'){readKeys();const spd=updatePlayer(dt,inp);updAI(dt);const sleeping=S.P.mode==='sleep'&&S.P.alive;updateEnv(dt*(sleeping?10:1),S.P.pos);updFx(dt);updMixers(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);S.saveT=(S.saveT||20)-dt;if(S.saveT<=0){S.saveT=20;save()}}
   else if(S.state==='title'||S.state==='dead'||S.state==='den'||S.state==='pause'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*14,S.P.pos.y+5,S.P.pos.z+Math.cos(S.time*.05)*14);S.camera.lookAt(S.P.pos.x,S.P.pos.y+1,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}

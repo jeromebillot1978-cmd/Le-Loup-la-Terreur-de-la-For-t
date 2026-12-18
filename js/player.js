@@ -16,7 +16,7 @@ export const SKILLS={
 };
 export function newPlayer(){return{pos:V(),vel:V(),yaw:0,vy:0,air:false,pounce:false,hp:100,food:80,st:100,pw:0,lvl:1,xp:0,pts:0,bones:0,
   skills:{vitesse:0,endurance:0,crocs:0,discretion:0,hurlement:0,chasse:0},size:1,mode:'normal',alive:true,cowsUnlocked:false,
-  biteCd:0,biteT:0,combo:0,comboT:0,eatT:0,growlT:0,growlCd:0,howlT:0,howlCd:0,riseT:0,inv:0,huntT:0,revealT:0,feroceT:0,vis:1,inGrass:false,zone:'foret',side:1,
+  biteCd:0,biteT:0,dodgeT:0,dodgeCd:0,combo:0,comboT:0,eatT:0,growlT:0,growlCd:0,howlT:0,howlCd:0,riseT:0,inv:0,huntT:0,revealT:0,feroceT:0,vis:1,inGrass:false,zone:'foret',side:1,
   hurt(dmg,from){hurtPlayer(dmg,from)}}}
 export const stats=P=>{const k=P.skills,l=P.lvl-1;return{maxHp:100+l*6+k.endurance*10,maxSt:100+k.endurance*25,walk:4.4,run:8.6*(1+k.vitesse*.07),sprint:14.5*(1+k.vitesse*.07),bite:(1+k.crocs*.35)*(1+l*.04),reach:2.5*P.size,feroce:k.crocs>=2}};
 export const xpNeed=P=>60+(P.lvl-1)*45;
@@ -35,11 +35,11 @@ function targets(range,cone){const P=S.P,f=V(Math.sin(P.yaw),0,Math.cos(P.yaw)),
   for(const a of S.animals)if(a.state!=='down'&&a.state!=='gone'&&a.state!=='hidden')test(a,a.pos,a.s.rad*(a.s.sc||1),'animal');
   for(const d of S.dogs)if(d.state!=='kennel'&&d.state!=='flee')test(d,d.pos,.4,'dog');for(const r of S.rivals)if(!r.gone&&r.state!=='beaten')test(r,r.pos,r.k==='ours'?1:.6,'rival');for(const fm of S.farmers)if(fm.state!=='off')test(fm,fm.pos,.4,'farmer');
   return out.sort((a,b)=>a.d-b.d)}
-function strike(t,dmg){if(!t)return false;const o=t.o;if(t.kind==='animal'){hitAnimal(o,dmg,'player');return true}if(t.kind==='dog'){hitDog(o,dmg);return true}if(t.kind==='rival'){hitRival(o,dmg);if(o.k==='ours')shake(.4);return true}if(t.kind==='farmer'){shoveFarmer(o);if(!S.farmTip){S.farmTip=1;toast('Tu repousses le fermier… mais l\'alerte est donnée !','warn')}return true}return false}
+function strike(t,dmg){if(!t)return false;const o=t.o;S.hitstop=.07;if(t.kind==='animal'){hitAnimal(o,dmg,'player');return true}if(t.kind==='dog'){hitDog(o,dmg);return true}if(t.kind==='rival'){hitRival(o,dmg);if(o.k==='ours')shake(.4);return true}if(t.kind==='farmer'){shoveFarmer(o);if(!S.farmTip){S.farmTip=1;toast('Tu repousses le fermier… mais l\'alerte est donnée !','warn')}return true}return false}
 
 export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0||P.howlT>0||P.mode==='sleep'||P.riseT>0;
   // timers
-  for(const k of['biteCd','biteT','comboT','growlT','growlCd','howlCd','riseT','inv','huntT','revealT','feroceT'])P[k]-=dt;if(P.howlT>0)P.howlT-=dt;if(P.eatT>0)P.eatT-=dt;if(P.comboT<=0)P.combo=0;
+  for(const k of['dodgeT','dodgeCd','biteCd','biteT','comboT','growlT','growlCd','howlCd','riseT','inv','huntT','revealT','feroceT'])P[k]-=dt;if(P.howlT>0)P.howlT-=dt;if(P.eatT>0)P.eatT-=dt;if(P.comboT<=0)P.combo=0;
   // déplacement
   let ix=inp.mx,iz=inp.mz;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw);let mx=fx*iz-fz*ix,mz=fz*iz+fx*ix;const mag=Math.hypot(mx,mz);
@@ -48,7 +48,7 @@ export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0|
   if(P.howlT>0&&mag>.3){P.howlT=0}
   const crouch=inp.stealth&&!P.air;const sprint=inp.sprint&&mag>.2&&P.st>2&&!crouch;
   let tsp=crouch?s.walk*.75:sprint?s.sprint:(inp.walk||il<.55)?s.walk:s.run;if(P.food<=0)tsp*=.75;if(busy)tsp=0;
-  if(!P.air){const k=mag>.05?7:10;P.vel.x=damp(P.vel.x,mx/Math.max(mag,1e-3)*Math.min(mag,1)*tsp,k,dt);P.vel.z=damp(P.vel.z,mz/Math.max(mag,1e-3)*Math.min(mag,1)*tsp,k,dt);if(mag>.1&&!busy)P.yaw+=angDiff(P.yaw,Math.atan2(mx,mz))*Math.min(1,dt*(sprint?6:10))}
+  if(!P.air&&P.dodgeT<=0){const k=mag>.05?7:10;P.vel.x=damp(P.vel.x,mx/Math.max(mag,1e-3)*Math.min(mag,1)*tsp,k,dt);P.vel.z=damp(P.vel.z,mz/Math.max(mag,1e-3)*Math.min(mag,1)*tsp,k,dt);if(mag>.1&&!busy)P.yaw+=angDiff(P.yaw,Math.atan2(mx,mz))*Math.min(1,dt*(sprint?6:10))}
   const spd=Math.hypot(P.vel.x,P.vel.z);
   // jauges
   if(sprint&&spd>9)P.st-=dt*20;else P.st=Math.min(s.maxSt,P.st+dt*(P.mode==='sleep'?30:crouch?16:spd<1?14:8));P.st=Math.max(0,P.st);
@@ -61,8 +61,9 @@ export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0|
     const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));if(!P.air)P.vel.addScaledVector(f,4);let dmg=s.bite;if(P.combo>=3){dmg*=P.skills.crocs>=4?2.6:1.7;P.combo=0;burst(V(P.pos.x+f.x*2,P.pos.y+.9,P.pos.z+f.z*2),0xffffff,6,4,.25,.3,0)}
     const t=targets(s.reach,.3)[0];if(strike(t,dmg)){P.pw=Math.min(100,P.pw+6);shake(.22)}}
   if(A.has('jump')&&!P.air&&!busy&&P.alive){const fast=spd>7.5;const cost=fast?14:7;if(P.st>=cost){P.st-=cost;P.air=true;P.pounce=fast;P.vy=fast?7.6:8.4;if(fast){const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));P.vel.copy(f.multiplyScalar(Math.max(s.sprint*(1+P.skills.chasse*.05),spd+5)));P.huntT=8}SND.growl&&fast&&SND.bite()}}
+  if(A.has('dodge')&&!P.air&&P.alive&&P.mode!=='sleep'&&P.dodgeCd<=0){if(P.st<15)toast('Trop essoufflé pour esquiver');else{P.st-=15;P.dodgeCd=.55;P.dodgeT=.3;P.inv=Math.max(P.inv,.4);P.eatT=0;P.howlT=0;const d=mag>.2?V(mx/mag,0,mz/mag):V(-Math.sin(P.yaw),0,-Math.cos(P.yaw));P.vel.copy(d.multiplyScalar(17));burst(V(P.pos.x,P.pos.y+.2,P.pos.z),0x7a6a58,8,3,.5,.4)}}
   if(A.has('feroce')&&!busy&&P.alive){if(!s.feroce)toast('Attaque féroce : améliore tes Crocs au niveau 2 (tanière)');else if(P.pw<40)toast('Puissance insuffisante (40 requis)');else if(P.feroceT<=0){P.pw-=40;P.feroceT=.6;P.biteT=.6;P.huntT=8;SND.growl();SND.bite();shake(.8);const f=V(Math.sin(P.yaw),0,Math.cos(P.yaw));P.vel.copy(f.multiplyScalar(18));
-    const ts=targets(s.reach+3,.2);ts.slice(0,2).forEach(t=>strike(t,s.bite*4));for(const d of S.dogs)if(d.state==='chase'&&d2(d.pos,P.pos)<14){d.hes=3}toast('Attaque féroce !','gold')}}
+    const ts=targets(s.reach+3,.2);ts.slice(0,2).forEach((t,i)=>{const o=t.o,low=t.kind==='rival'?o.hp<=o.max*.35:t.kind==='animal'?o.hp<=o.s.hp*.4:false;if(i===0&&low){strike(t,999);S.slowmo=.7;shake(1.2);toast('Mise à mort !','gold')}else strike(t,s.bite*4)});for(const d of S.dogs)if(d.state==='chase'&&d2(d.pos,P.pos)<14){d.hes=3}toast('Attaque féroce !','gold')}}
   if(A.has('growl')&&P.growlCd<=0&&!busy&&P.alive){P.growlCd=6;P.growlT=1.6;SND.growl();shake(.2);for(const d of S.dogs)if(d.state==='chase'&&d2(d.pos,P.pos)<16)d.hes=3;for(const a of S.animals)if(a.state==='graze'&&d2(a.pos,P.pos)<14){a.stag=1.2}for(const r of S.rivals)if(r.state==='fight'&&d2(r.pos,P.pos)<10&&r.k!=='ours')r.stag=.8;emit('growl')}
   if(A.has('howl')&&!P.air&&P.alive){if(P.howlCd>0)toast(`Encore ${Math.ceil(P.howlCd)} s avant de hurler`);else{P.howlCd=20;P.howlT=3.3;P.revealT=15+P.skills.hurlement*6;SND.howl(1+P.skills.hurlement*.2);emit('howl',{fullMoon:ENV.night>.5&&ENV.fullMoon});
     for(const p of S.pack){p.state='follow';p.tgt=null}if(P.skills.hurlement>=2)for(const d of S.dogs)if(d.state!=='kennel'&&d2(d.pos,P.pos)<28){d.state='flee';d.t=12}if(P.skills.hurlement>=4)for(const r of S.rivals)if(d2(r.pos,P.pos)<30)r.stag=2;
@@ -75,7 +76,7 @@ export function updatePlayer(dt,inp){const P=S.P,s=stats(P);const busy=P.eatT>0|
   else P.pos.y=damp(P.pos.y,gy,25,dt);
   // état
   P.inGrass=inTallGrass(P.pos.x,P.pos.z);P.zone=zoneAt(P.pos.x,P.pos.z);
-  P.mode=P.mode==='sleep'?'sleep':P.howlT>0?'howl':P.eatT>0?'eat':P.feroceT>0||P.biteT>0?'bite':P.air?(P.pounce?'pounce':'air'):P.growlT>0?'growl':crouch?'crouch':'normal';
+  P.mode=P.mode==='sleep'?'sleep':P.dodgeT>0?'air':P.howlT>0?'howl':P.eatT>0?'eat':P.feroceT>0||P.biteT>0?'bite':P.air?(P.pounce?'pounce':'air'):P.growlT>0?'growl':crouch?'crouch':'normal';
   let v=1;if(P.mode==='crouch')v*=.5*(1-P.skills.discretion*.08);if(P.inGrass)v*=P.mode==='crouch'||P.skills.discretion>=3?.18:.65;v*=1-ENV.night*.35;v*=1-ENV.fog*.35-ENV.rain*.15;if(P.mode==='sleep')v*=.6;if(spd>12)v*=1.3;if(P.mode==='howl')v*=2.5;P.vis=v;
   // visuel
   W.root.position.copy(P.pos);W.root.rotation.y=P.yaw;W.root.scale.setScalar(P.size);animWolf(W,dt,P.mode==='normal'||P.mode==='crouch'?spd:spd*.3,{mode:P.mode,side:P.side,snarl:S.alarm.ferme>0||S.rivals.some(r=>r.state==='fight')});

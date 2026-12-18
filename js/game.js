@@ -22,7 +22,7 @@ const MISSIONS=[
 const DAILY=[
   {t:'Chasse 5 poules ou canards',ev:'kill',goal:5,f:e=>['poule','coq','canard'].includes(e.a.k)},{t:'Chasse 3 proies de nuit',ev:'kill',goal:3,f:e=>e.night},
   {t:'Hurle sous la pleine lune',ev:'howl',goal:1,f:e=>e.fullMoon},{t:'Sème les chiens 2 fois',ev:'escape',goal:2},{t:'Réussis 2 chasses sans être repéré',ev:'kill',goal:2,f:e=>e.stealth&&e.src==='player'},
-  {t:'Chasse 2 lapins',ev:'kill',goal:2,f:e=>e.a.k==='lapin'},{t:'Chasse un sanglier',ev:'kill',goal:1,f:e=>e.a.k==='sanglier'},{t:'Fais fuir 2 chiens',ev:'dogbeaten',goal:2},{t:'Chasse 4 moutons',ev:'kill',goal:4,f:e=>['mouton','agneau','belier'].includes(e.a.k)},{t:'Chasse un cheval',ev:'kill',goal:1,f:e=>e.a.k==='cheval'}];
+  {t:'Chasse 2 lapins',ev:'kill',goal:2,f:e=>e.a.k==='lapin'},{t:'Chasse un sanglier',ev:'kill',goal:1,f:e=>e.a.k==='sanglier'},{t:'Fais fuir 2 chiens',ev:'dogbeaten',goal:2},{t:'Chasse 4 moutons',ev:'kill',goal:4,f:e=>['mouton','agneau','belier'].includes(e.a.k)},{t:'Chasse un cheval',ev:'kill',goal:1,f:e=>e.a.k==='cheval'},{t:'Terrasse un lynx',ev:'rival',goal:1,f:e=>e.k==='lynx'},{t:'Fais fuir un ours',ev:'rival',goal:1,f:e=>e.k==='ours'},{t:'Terrasse un loup errant',ev:'rival',goal:1,f:e=>e.k==='errant'}];
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function rollDaily(){const k=today();if(G.daily&&G.daily.day===k)return;let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))|0;const idx=[];while(idx.length<3){h=(h*1103515245+12345)&0x7fffffff;const i=h%DAILY.length;if(!idx.includes(i))idx.push(i)}G.daily={day:k,list:idx.map(i=>({i,p:0,done:false}))}}
 
@@ -35,12 +35,12 @@ function advance(ev,e){const m=mission();if(m){if(m.val){G.mprog=m.val()}else if
 const siteOf=z=>z==='ferme'||z==='paturages'||z==='elevage'?z:null;
 function conquer(z,n){const was=G.terr[z];G.terr[z]=Math.min(100,G.terr[z]+n);if(was<100&&G.terr[z]>=100){gainXp(120);SND.howl(1.5);toast(`Territoire conquis : ${ZONES[z]} !`,'gold');advance('terr',{})}}
 export function initGame(){rollDaily();
-  on('kill',e=>{const P=S.P,a=e.a,s=a.s;const st=siteOf(e.zone);if(st)S.threat[st]=Math.min(5,S.threat[st]+.25+s.hp*.18);
+  on('kill',e=>{if(e.src==='wild')return;const P=S.P,a=e.a,s=a.s;const st=siteOf(e.zone);if(st)S.threat[st]=Math.min(5,S.threat[st]+.25+s.hp*.18);
     if(e.src==='player'){P.food=Math.min(100,P.food+s.food);P.pw=Math.min(100,P.pw+s.pw);gainXp(Math.round(s.xp*(e.night?1.4:1)));const b=1+(e.night?1:0)+(s.hp>=4?1:0);P.bones+=b;P.eatT=1.6;if(!S.eatTip){S.eatTip=1;toast('Le loup dévore sa proie… (bouge pour interrompre)')}}
     else{P.food=Math.min(100,P.food+s.food*.35);gainXp(Math.round(s.xp*.5));P.bones+=1}
     conquer(e.zone,6+s.hp*3);advance('kill',e)});
   on('escape',e=>{gainXp(20);advance('escape',e)});on('dogbeaten',e=>{gainXp(12);advance('dogbeaten',e)});on('howl',e=>advance('howl',e));on('level',()=>advance('level',{}));
-  on('rival',r=>{gainXp(r.k==='alpha'?300:r.k==='ours'?200:60);conquer('montagnes',r.k==='alpha'?60:r.k==='ours'?30:15);if(r.k==='alpha')G.alpha=true;advance('rival',r)});
+  on('rival',r=>{gainXp({alpha:300,ours:200,lynx:70,errant:80}[r.k]||60);const z=zoneAt(r.pos.x,r.pos.z);conquer(z,r.k==='alpha'?60:r.k==='ours'?30:15);if(r.F.food&&d2(r.pos,S.P.pos)<8){S.P.food=Math.min(100,S.P.food+r.F.food);S.P.pw=Math.min(100,S.P.pw+25);S.P.eatT=1.6;S.P.bones+=2}if(r.k==='alpha')G.alpha=true;advance('rival',r)});
   on('death',()=>{setTimeout(()=>{S.state='dead';const lost=Math.floor(S.P.bones/2);S.P.bones-=lost;$('deadTxt').textContent=`Les humains ou les prédateurs ont eu raison de toi. Tu perds ${lost} trophée${lost>1?'s':''} mais gardes ton expérience (niveau ${S.P.lvl}).`;$('dead').classList.remove('hide');save()},1200)});
   on('nightfall',full=>toast(full?'La pleine lune se lève. La chasse nocturne commence…':'La nuit tombe, sans lune…',full?'gold':''));
   on('weather',w=>toast({clair:'Le ciel se dégage',brouillard:'Un épais brouillard tombe : idéal pour approcher',pluie:'La pluie couvre ton odeur',orage:'Un orage éclate !'}[w]));
@@ -68,6 +68,7 @@ export function hud(dt){const P=S.P,s=stats(P);for(const[id,v,m]of[['hpB',P.hp,s
   const chased=S.dogs.some(d=>d.state==='chase'&&d.tgt&&d.tgt.p)||S.farmers.some(f=>f.state==='alert')||S.rivals.some(r=>r.state==='fight');const det=$('detect');
   det.textContent=chased?'Repéré !':P.vis<.3?'Caché':P.vis<.6?'Discret':'Visible';det.className=chased?'red':P.vis<.3?'ok':P.vis<.6?'mid':'';
   const th=Math.max(...Object.values(S.threat));document.querySelectorAll('#menace s').forEach((e,i)=>e.classList.toggle('on',th>i+.05));
+  const f=S.foe,fo=f&&f.o,fh=fo?fo.hp:0,show=f&&S.time-f.t<5&&fh>0&&!(fo.state==='down'||fo.state==='beaten'||fo.gone);$('foe').classList.toggle('hide',!show);if(show){$('foeN').textContent=f.n;$('foeB').firstElementChild.style.width=clamp(fh/(f.max||fo.max||1),0,1)*100+'%'}
   const nd=d2(P.pos,SITES.den.door)<6;$('prompt').classList.toggle('hide',!nd||S.state!=='play');
   mapT-=dt;if(mapT<=0){mapT=.15;drawMap()}}
 const mc=()=>$('map');

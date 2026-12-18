@@ -7,7 +7,8 @@ Tu incarnes un loup gris sauvage qui chasse les animaux des fermes et des forêt
 - **5 zones reliées par des chemins** : forêt sombre (tanière), ferme (poulailler, granges, mare, enclos), pâturages (bergerie, troupeaux), grand élevage (vaches, silos), montagnes enneigées (loups rivaux, alpha noir, ours).
 - **13 espèces** : poule, coq, canard, lapin, agneau, mouton, bélier, chèvre, cheval, vache, veau, cerf, sanglier — chacune avec sa vitesse, sa peur, sa défense (charge, ruade, coups de bec) et son refuge (poulailler, bergerie, mare).
 - **Chiens de berger et de garde, fermiers** qui patrouillent, sonnent l'alerte et attaquent avec torche ou fourche ; la défense se renforce quand tu chasses dans une zone.
-- **Loup** : marche, course, sprint, discrétion (accroupi, caché dans les hautes herbes), saut, bond sur la proie, morsures en combo, attaque féroce, grognement, hurlement à la lune, manger, dormir, se relever.
+- **Combats contre les animaux sauvages** : ours (se dresse avant de frapper), lynx (bondit depuis les fourrés), loups errants, loups rivaux et alpha noir, sangliers et cerfs qui se défendent. Attaques annoncées (lueur rouge) à esquiver, barre de vie de l'adversaire, arrêt sur image à l'impact, mise à mort au ralenti, sang stylisé. Les prédateurs chassent aussi les autres animaux.
+- **Loup** : esquive (V / clic droit), marche, course, sprint, discrétion (accroupi, caché dans les hautes herbes), saut, bond sur la proie, morsures en combo, attaque féroce, grognement, hurlement à la lune, manger, dormir, se relever.
 - **4 jauges** : santé, faim, endurance, puissance. Expérience, niveaux et 6 compétences.
 - **10 missions** + 3 défis quotidiens, territoires à conquérir, tanière à agrandir, meute à recruter.
 - **Jour/nuit** (lever, journée, coucher, nuit, pleine lune) et **météo** (pluie, orage, brouillard).

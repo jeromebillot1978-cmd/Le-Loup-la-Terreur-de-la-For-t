@@ -126,6 +126,7 @@ const QV={
   ours:{h:.85,L:1.9,w:.62,bh:.66,tex:'loup_dos',rep:1,col:'#b8885a',head:'#6a4630',leg:'#7a5236',neck:[.3,.25],hd:[.34,.32,.38],sn:[.22,.15],ear:[.1,.09,.4,'#4a3020'],tail:[.1,.08,1],lr:.17,hoof:'#2a1c12',legTex:true},
 };
 QV.belier={...QV.mouton,horns:'ram'};
+QV.lynx={h:.5,L:.95,w:.22,bh:.25,tex:'loup_ventre',rep:1,col:'#d0a070',head:'#b88a5a',leg:'#c89868',neck:[.2,.6],hd:[.15,.14,.16],sn:[.08,.07],ear:[.15,.05,1.3,'#2a1e14'],tail:[.15,.06,.6,'#2a1e14'],lr:.065,hoof:'#c89868',legTex:true};
 const QCACHE={};
 function quadGeo(k){if(QCACHE[k])return QCACHE[k];const v=QV[k],tp=[],pp=[];const T_=(g,hex=v.col)=>tp.push(tint(g,hex,.04)),P_=(g,hex)=>pp.push(tint(g,hex,.04));
   const by=v.h+v.bh*.7;let body=ell(v.w,v.bh,v.L/2,24,16);if(v.wool)body=bumpy(ni(body),.05);T_(at(body,0,by,0));
@@ -157,7 +158,7 @@ export function buildQuad(k,scale=1){if(MODELS[k]||(k==='belier'&&MODELS.mouton)
   const lm=v.legTex?tm:plainMat,legs=[];for(const[x,z,f]of[[-v.w*.62,v.L*.36,1],[v.w*.62,v.L*.36,1],[-v.w*.62,-v.L*.34,0],[v.w*.62,-v.L*.34,0]]){const piv=new THREE.Group();piv.position.set(x,v.h+v.bh*.25,z);const m=new THREE.Mesh(G.leg,lm);m.castShadow=true;m.position.y=v.bh*.25;piv.add(m);body.add(piv);legs.push({piv,front:f,off:0})}
   legs[1].off=legs[2].off=Math.PI;
   return{root,body,legs,v,ph:Math.random()*6,t:0,anim(dt,spd,o){animQuad(this,dt,spd,o)}}}
-function animQuad(Qd,dt,spd,o){Qd.t+=dt;if(o.down){Qd.root.rotation.z=damp(Qd.root.rotation.z,1.4,7,dt);Qd.body.position.y=damp(Qd.body.position.y,-Qd.v.h*.6+Qd.v.w*.6,7,dt);for(const l of Qd.legs)l.piv.rotation.x=damp(l.piv.rotation.x,l.front?-.3:.3,6,dt);return}
+function animQuad(Qd,dt,spd,o){Qd.t+=dt;if(o.rear!==undefined){const k=o.rear?1:0,v=Qd.v;Qd.body.rotation.x=damp(Qd.body.rotation.x,-1.05*k,o.rear?9:12,dt);Qd.body.position.y=damp(Qd.body.position.y,v.L*.42*k,9,dt);Qd.body.position.z=damp(Qd.body.position.z,-v.L*.3*k,9,dt);if(o.rear){for(const l of Qd.legs)l.piv.rotation.x=damp(l.piv.rotation.x,l.front?-1.1+Math.sin(Qd.t*14)*.4:1.05,10,dt);return}}if(o.down){Qd.root.rotation.z=damp(Qd.root.rotation.z,1.4,7,dt);Qd.body.position.y=damp(Qd.body.position.y,-Qd.v.h*.6+Qd.v.w*.6,7,dt);for(const l of Qd.legs)l.piv.rotation.x=damp(l.piv.rotation.x,l.front?-.3:.3,6,dt);return}
   Qd.root.rotation.z=damp(Qd.root.rotation.z,o.stagger?Math.sin(Qd.t*30)*.15:0,10,dt);const run=spd>6,hop=Qd.v.hop;Qd.ph+=dt*spd*(hop?2.2:run?1.3/Math.max(Qd.v.h,.3)*.5+.6:2/Math.max(Qd.v.h*1.4,.4));const A=clamp(spd/4,0,1)*(run?.8:.5);
   for(const l of Qd.legs){const off=hop?(l.front?0:Math.PI*.6):run?(l.front?0:Math.PI)+(l.off?.4:0):l.off+(l.front?0:Math.PI*.5);l.piv.rotation.x=damp(l.piv.rotation.x,-Math.sin(Qd.ph+off)*A,18,dt)}
   Qd.body.position.y=hop?Math.max(0,Math.sin(Qd.ph))*.12*A*3:Math.abs(Math.sin(Qd.ph))*.05*A;Qd.body.rotation.x=damp(Qd.body.rotation.x,o.graze?.1:o.charge?.12:run?Math.sin(Qd.ph)*.05:0,6,dt)}

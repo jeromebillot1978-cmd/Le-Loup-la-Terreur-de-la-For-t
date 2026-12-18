@@ -3,7 +3,7 @@ import {THREE,S,V,clamp,lerp,damp,angDiff,d2,RR,R,rnd,emit,toast} from './core.j
 import {H,SITES,FENCES,zoneAt,pushOut,inTallGrass,WR} from './world.js';
 import {ENV} from './world.js';
 import {buildQuad,buildBird,buildFarmer,makeWolf,animWolf} from './models.js';
-import {blood,splat,burst,SND,animalSnd,shake} from './fx.js';
+import {blood,splat,burst,SND,animalSnd,shake,dotTex} from './fx.js';
 
 /* ---------- espèces ---------- */
 export const SP={
@@ -18,8 +18,8 @@ export const SP={
   cheval: {vis:'quad',hp:5,spd:13, fear:16,rad:.8, food:60,xp:26,pw:18,snd:'neigh',le:'Le cheval',un:'un cheval',atk:{r:3.2,dmg:16,spd:6,hurtOnly:1,kick:1}},
   vache:  {vis:'quad',hp:6,spd:5.6,fear:12,rad:1,  food:70,xp:30,pw:20,snd:'moo',le:'La vache',un:'une vache',locked:1,atk:{r:6,dmg:14,spd:7.5,hurtOnly:1}},
   veau:   {vis:'quad',q:'vache',sc:.6,hp:3,spd:6.4,fear:14,rad:.6,food:36,xp:15,pw:10,snd:'moo',le:'Le veau',un:'un veau',locked:1},
-  cerf:   {vis:'quad',hp:3,spd:13.5,fear:26,rad:.6,food:55,xp:24,pw:16,snd:'neigh',le:'Le cerf',un:'un cerf'},
-  sanglier:{vis:'quad',hp:5,spd:10,fear:4, rad:.6, food:50,xp:26,pw:18,snd:'grunt',le:'Le sanglier',un:'un sanglier',atk:{r:10,dmg:15,spd:11}},
+  cerf:   {vis:'quad',hp:4,spd:13.5,fear:26,rad:.6,food:55,xp:24,pw:16,snd:'neigh',le:'Le cerf',un:'un cerf',atk:{r:5,dmg:14,spd:9,hurtOnly:1}},
+  sanglier:{vis:'quad',hp:7,spd:10,fear:4, rad:.6, food:50,xp:30,pw:20,snd:'grunt',le:'Le sanglier',un:'un sanglier',atk:{r:12,dmg:15,spd:11},fierce:1},
 };
 
 /* ---------- apparition ---------- */
@@ -47,8 +47,15 @@ export function spawnAll(){
   const farmer=(site,c,i)=>{const v=buildFarmer(i);S.scene.add(v.root);v.root.visible=false;S.farmers.push({site,c,v,pos:V(c.x,0,c.z),yaw:0,state:'off',t:0,cd:0,tx:c.x,tz:c.z,i,stag:0,spd:0,seen:null})};
   for(let i=0;i<3;i++)farmer('ferme',{x:SITES.farm.x,z:SITES.farm.z+4,r:32},i);for(let i=0;i<2;i++)farmer('paturages',{x:SITES.fold.x,z:SITES.fold.z-8,r:50},i+1);for(let i=0;i<3;i++)farmer('elevage',{x:SITES.ranchB.x-6,z:SITES.ranchB.z+8,r:55},i+2);
   // loups rivaux + alpha + ours
-  const RD=SITES.rivalDen;for(let i=0;i<4;i++){const alpha=i===0;const w=makeWolf(alpha?'#5a5a62':'#9a9aa2',2);w.root.scale.setScalar(alpha?1.3:.95);S.scene.add(w.root);S.rivals.push({k:alpha?'alpha':'rival',w,pos:V(RD.x+R(-8,8),0,RD.z+8+R(0,8)),yaw:0,hp:alpha?34:10,max:alpha?34:10,state:'idle',cd:0,t:R(1,4),home:RD,dmg:alpha?15:8,spd:alpha?12.5:12,gone:0,mode:'normal'})}
-  const bv=buildQuad('ours');S.scene.add(bv.root);const BC=SITES.bearCave;S.rivals.push({k:'ours',w:bv,pos:V(BC.x,0,BC.z+12),yaw:0,hp:50,max:50,state:'idle',cd:0,t:2,home:BC,dmg:24,spd:9,gone:0})}
+  const RD=SITES.rivalDen,BC=SITES.bearCave;for(let i=0;i<4;i++)fighter(i===0?'alpha':'rival',{x:RD.x,z:RD.z+10});fighter('ours',{x:BC.x,z:BC.z+12});
+  const fz=[[-150,40],[-30,90],[60,-90],[-120,-120],[150,-30],[-180,-40],[0,-140]];fighter('ours',{x:fz[0][0],z:fz[0][1]});fighter('ours',{x:fz[3][0],z:fz[3][1]});
+  for(const k of[1,2,4])fighter('lynx',{x:fz[k][0],z:fz[k][1]});fighter('lynx',{x:-10,z:-200});for(const k of[5,6])fighter('errant',{x:fz[k][0],z:fz[k][1]})}
+export const FT={rival:{n:'Loup rival',hp:10,dmg:8,spd:12,wind:.35,reach:3,aggro:45,leash:90,roam:18},alpha:{n:'Alpha noir',hp:36,dmg:15,spd:12.5,wind:.45,reach:3.4,aggro:50,leash:95,roam:14,sc:1.3},
+  ours:{n:'Ours',hp:55,dmg:24,spd:9,wind:.6,reach:3.9,aggro:20,leash:55,roam:30,quad:'ours',sc:1.3},lynx:{n:'Lynx',hp:12,dmg:9,spd:14,wind:.3,reach:6.5,aggro:18,leash:60,roam:40,quad:'lynx',lethal:1,food:35},
+  errant:{n:'Loup errant',hp:15,dmg:10,spd:12.5,wind:.35,reach:3,aggro:30,leash:80,roam:60,lethal:1,food:40,tint:'#7a7066'}};
+function fighter(k,home){const F=FT[k];let w;if(F.quad){w=buildQuad(F.quad,F.sc||1)}else{w=makeWolf(F.tint||(k==='alpha'?'#5a5a62':'#9a9aa2'),2);w.root.scale.setScalar(F.sc||.95)}S.scene.add(w.root);
+  const warn=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:0xff2a1a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));warn.position.y=2.4;warn.scale.setScalar(.9);warn.visible=false;w.root.add(warn);
+  S.rivals.push({k,F,n:F.n,w,warn,home,pos:V(home.x+RR(-5,5),0,home.z+RR(-5,5)),yaw:0,hp:F.hp,max:F.hp,state:'idle',cd:0,t:RR(1,4),dmg:F.dmg,spd:F.spd,gone:0,wind:0,drip:0,tx:home.x,tz:home.z})}
 
 /* ---------- perception ---------- */
 function threats(){const a=[{pos:S.P.pos,p:1}];for(const w of S.pack)if(!w.out)a.push({pos:w.pos,w});return a}
@@ -61,12 +68,14 @@ export const P_VIS=()=>S.P?S.P.vis:1;
 /* ---------- dégâts ---------- */
 export function hitAnimal(a,dmg,src='player'){if(a.state==='down'||a.dead)return false;const s=a.s;
   if(s.locked&&!S.P.cowsUnlocked&&src==='player'){toast(`${s.le} est trop imposante pour toi… (mission « Le grand prédateur »)`,'warn');a.angry=4;return false}
-  a.hp-=dmg;a.stag=.5;a.flee=5;const bp=V(a.pos.x,a.pos.y+(s.vis==='bird'?.4:.8)*(s.sc||1),a.pos.z);blood(bp,s.vis==='bird'?.6:1);if(s.vis==='bird')burst(bp,s.k==='canard'?0xf2efe8:0xa5582a,10,4,.3,1,2);animalSnd(s.snd,a.pos);
+  a.hp-=dmg;a.stag=.5;a.flee=5;if(src==='player'&&s.hp>=3)S.foe={n:s.le.replace(/^(Le |La |L')/,''),o:a,t:S.time,max:s.hp};const bp=V(a.pos.x,a.pos.y+(s.vis==='bird'?.4:.8)*(s.sc||1),a.pos.z);blood(bp,s.vis==='bird'?.6:1);if(s.vis==='bird')burst(bp,s.k==='canard'?0xf2efe8:0xa5582a,10,4,.3,1,2);animalSnd(s.snd,a.pos);
   const dir=V(a.pos.x-S.P.pos.x,0,a.pos.z-S.P.pos.z).normalize();a.pos.addScaledVector(dir,.8);if(s.atk&&Math.random()<.6)a.angry=4;
   if(a.hp<=0){a.state='down';a.dead=8;splat(a.pos.x,a.pos.z,s.vis==='bird'?.8:1.6);emit('kill',{a,src,zone:zoneAt(a.pos.x,a.pos.z),stealth:!anyAlert(a.pos),night:ENV.night>.5});return true}return false}
 function anyAlert(p){return S.dogs.some(d=>d.state==='chase'&&d.tgt&&d.tgt.p)||S.farmers.some(f=>f.state==='alert'&&d2(f.pos,p)<80)}
 export function hitDog(d,dmg){if(d.state==='kennel'||d.state==='flee')return;d.hp-=dmg;d.stag=.4;blood(V(d.pos.x,d.pos.y+.6,d.pos.z),.6);SND.hurt();const dir=V(d.pos.x-S.P.pos.x,0,d.pos.z-S.P.pos.z).normalize();d.pos.addScaledVector(dir,2);if(d.hp<=0){d.state='flee';d.t=40;emit('dogbeaten',d);toast(d.type==='garde'?'Le chien de garde s\'enfuit, vaincu':'Le chien de berger s\'enfuit en couinant')}}
-export function hitRival(r,dmg){if(r.gone||r.state==='beaten')return;r.hp-=dmg;r.stag=.4;r.state='fight';blood(V(r.pos.x,r.pos.y+1,r.pos.z),1);if(r.hp<=0){r.state='beaten';r.t=6;splat(r.pos.x,r.pos.z,1.2);emit('rival',r);toast(r.k==='alpha'?'Le loup alpha noir se soumet ! Les montagnes sont à toi':r.k==='ours'?'L\'ours bat en retraite dans sa grotte !':'Un loup rival s\'enfuit, vaincu','gold')}}
+export function hitRival(r,dmg,src='player'){if(r.gone||r.state==='beaten'||r.state==='down')return;r.hp-=dmg;r.stag=r.k==='ours'?.15:.4;r.wind=0;r.warn.visible=false;if(r.state!=='fight'){r.state='fight';r.prey=null}
+  blood(V(r.pos.x,r.pos.y+1,r.pos.z),r.k==='ours'?1.4:1.1);const dir=V(r.pos.x-S.P.pos.x,0,r.pos.z-S.P.pos.z).normalize();r.pos.addScaledVector(dir,r.k==='ours'?.4:1.4);S.foe={n:r.n,o:r,t:S.time};
+  if(r.hp<=0){splat(r.pos.x,r.pos.z,r.k==='ours'?2:1.4);if(r.F.lethal){r.state='down';r.t=9;toast(`${r.n} est terrassé !`,'gold')}else{r.state='beaten';r.t=6;toast(r.k==='alpha'?'L\'alpha noir se soumet ! Les montagnes sont à toi':r.k==='ours'?'L\'ours, en sang, bat en retraite !':'Le loup rival s\'enfuit, vaincu','gold')}emit('rival',r)}}
 export function shoveFarmer(f){f.stag=1.6;const dir=V(f.pos.x-S.P.pos.x,0,f.pos.z-S.P.pos.z).normalize();f.pos.addScaledVector(dir,2.5);SND.shout(f.pos);if(f.state!=='alert'){f.state='alert';alarm(f.site,S.P.pos)}}
 export function alarm(site,pos){const was=S.alarm[site]>0;S.alarm[site]=22;S.lastSeen[site]={x:pos.x,z:pos.z};if(!was){SND.bell();emit('alarm',site);toast({ferme:'La cloche de la ferme sonne l\'alerte !',paturages:'Le berger donne l\'alerte !',elevage:'Alerte au grand élevage !'}[site],'warn')}
   for(const d of S.dogs)if(d.site===site&&(d.state==='patrol'||d.state==='return')){d.state='chase';d.tgt={pos:S.P.pos,p:1}}}
@@ -77,13 +86,14 @@ function updAnimal(a,dt){const s=a.s,v=a.v;
   if(a.state==='down'){a.dead-=dt;v.anim(dt,0,{down:true});if(a.dead<2)a.pos.y-=dt*.4;if(a.dead<=0){a.state='gone';v.root.visible=false;a.resp=RR(70,130)}v.root.position.copy(a.pos);return}
   if(a.state==='gone'){a.resp-=dt;if(a.resp<=0&&d2(S.P.pos,a.area)>70)placeAnimal(a);return}
   if(a.state==='hidden'){a.t-=dt;if(a.t<=0&&d2(S.P.pos,a.pos)>25){a.state='return';v.root.visible=true}return}
+  if(a.hp<a.s.hp*.6){a.drip=(a.drip||0)-dt;if(a.drip<=0){a.drip=.4;burst(V(a.pos.x,a.pos.y+.5*(a.s.sc||1),a.pos.z),0x7a0a0c,1,1,.13,.6,10)}}
   const[th,nd]=nearestThreat(a.pos),vis=th&&th.p?P_VIS():1;a.flee-=dt;a.cd-=dt;a.angry-=dt;a.stag-=dt;a.snd-=dt;
   const fear=(s.fear+S.threat[zoneAt(a.pos.x,a.pos.z)]*.0)*vis,dP=d2(S.P.pos,a.pos),A=s.atk;let sp=0,mode={};
   if(a.stag>0){sp=0;mode.stagger=1}
   else if(A&&a.cd<=0&&dP<A.r*2.6&&S.P.alive&&(a.angry>0||(!A.hurtOnly&&dP<A.r*vis+1))){
     if(a.state!=='charge'){a.state='charge';animalSnd(s.snd,a.pos);if(S.time-(S.chargeT||-9)>5){S.chargeT=S.time;toast(`${s.le} te charge !`,'warn')}}
     if(A.kick&&dP<A.r){a.yaw+=angDiff(a.yaw,Math.atan2(a.pos.x-S.P.pos.x,a.pos.z-S.P.pos.z))*Math.min(1,dt*8);if(Math.abs(angDiff(a.yaw,Math.atan2(a.pos.x-S.P.pos.x,a.pos.z-S.P.pos.z)))<.6){S.P.hurt(A.dmg,a.pos);a.cd=2.5;a.angry=0;a.flee=3;a.state='flee';shake(.6)}}
-    else{sp=A.spd;moveTo(a,S.P.pos.x,S.P.pos.z,sp,dt,7);mode.charge=1;if(dP<s.rad*(s.sc||1)+.9*S.P.size+.4){S.P.hurt(A.dmg,a.pos);a.cd=2.4;a.angry=0;a.flee=2.5;a.state='flee';shake(.5)}}}
+    else{sp=A.spd;moveTo(a,S.P.pos.x,S.P.pos.z,sp,dt,7);mode.charge=1;if(dP<s.rad*(s.sc||1)+.9*S.P.size+.4){S.P.hurt(A.dmg,a.pos);shake(.5);if(s.fierce&&a.hp>s.hp*.3){a.cd=1.5;a.angry=4;a.pos.addScaledVector(V(Math.sin(a.yaw),0,Math.cos(a.yaw)),-2)}else{a.cd=2.4;a.angry=0;a.flee=2.5;a.state='flee'}}}}
   else if(nd<fear||a.flee>0){if(a.state!=='flee'&&a.state!=='home'){a.state=a.home?'home':'flee';if(!s.mute&&Math.random()<.7)animalSnd(s.snd,a.pos)}
     sp=s.spd*(a.stag>0?.5:1);const door=doorOf(a.home);
     if(a.state==='home'&&door){const f=a.area.fence;let tx=door.x,tz=door.z;if(f&&d2(a.pos,f)<f.r+1&&d2(door,f)>f.r){const g=gatePt(f,-1.5),go=gatePt(f,2);if(d2(a.pos,g)>2.2&&!a.outGate){tx=g.x;tz=g.z}else{a.outGate=1;tx=go.x;tz=go.z;if(d2(a.pos,go)<1.5)a.outGate=2}}
@@ -127,16 +137,36 @@ function updFarmers(dt){const want={ferme:1+Math.floor(S.threat.ferme/1.8),patur
     pushOut(f.pos,.4);f.pos.y=H(f.pos.x,f.pos.z);f.v.root.position.copy(f.pos);f.v.root.rotation.y=f.yaw;f.v.anim(dt,sp,mode)}}
 
 /* ---------- loups rivaux et ours ---------- */
-function updRivals(dt){for(const r of S.rivals){const w=r.w;if(r.gone>0){r.gone-=dt;w.root.visible=false;if(r.gone<=0&&r.k!=='alpha'){r.hp=r.max;r.state='idle';r.pos.set(r.home.x+RR(-6,6),0,r.home.z+10);w.root.visible=true}continue}
-    r.cd-=dt;r.stag=(r.stag||0)-dt;r.t-=dt;let sp=0,mode='normal';const dP=d2(S.P.pos,r.pos),terr=d2(S.P.pos,r.home);
-    if(r.state==='beaten'){sp=10;moveTo(r,r.home.x,r.home.z,sp,dt,6);if(d2(r.pos,r.home)<3||(r.t-=0)<0){r.gone=r.k==='alpha'?1e9:r.k==='ours'?600:300}}
+function updRivals(dt){for(const r of S.rivals){const w=r.w,F=r.F;
+    if(r.gone>0){r.gone-=dt;w.root.visible=false;if(r.gone<=0&&r.k!=='alpha'){r.hp=r.max;r.state='idle';r.pos.set(r.home.x+RR(-6,6),0,r.home.z+RR(-6,6));r.pos.y=H(r.pos.x,r.pos.z);w.root.rotation.set(0,0,0);w.root.visible=true}continue}
+    if(r.state==='down'){r.t-=dt;if(r.anim)r.anim();if(F.quad)w.anim(dt,0,{down:true});else{w.root.rotation.z=damp(w.root.rotation.z,1.4,6,dt);animWolf(w,dt,0,{mode:'sleep'})}if(r.t<2)r.pos.y-=dt*.4;w.root.position.copy(r.pos);if(r.t<=0)r.gone=400;continue}
+    if(d2(r.pos,S.P.pos)>S.Q.far*.8&&r.state!=='fight'){w.root.visible=false;continue}w.root.visible=true;
+    r.cd-=dt;r.stag=(r.stag||0)-dt;r.t-=dt;let sp=0,mode='normal';const dP=d2(S.P.pos,r.pos),home=d2(S.P.pos,r.home);
+    if(r.hp<r.max*.5){r.drip-=dt;if(r.drip<=0){r.drip=.35;burst(V(r.pos.x,r.pos.y+.7,r.pos.z),0x7a0a0c,1,1,.16,.6,10)}}
+    // cible : le joueur ou un loup de la meute
+    let tgt={pos:S.P.pos,p:1},td=dP;for(const pk of S.pack)if(!pk.out){const d=d2(pk.pos,r.pos);if(d<td-2){td=d;tgt={pos:pk.pos,w:pk}}}
+    if(r.state==='beaten'){sp=10;moveTo(r,r.home.x,r.home.z,sp,dt,6);if(d2(r.pos,r.home)<3||r.t<0){r.gone=r.k==='alpha'?1e9:r.k==='ours'?500:300}}
     else if(r.stag>0){}
-    else if(r.state==='idle'){if(r.t<=0){r.tx=r.home.x+RR(-14,14);r.tz=r.home.z+6+RR(0,16);r.t=RR(4,9)}sp=moveTo(r,r.tx,r.tz,2.5,dt,4)>.4?2.5:0;if(S.P.alive&&terr<(r.k==='ours'?22:48)&&dP<40*Math.max(P_VIS(),.5)){r.state='fight';if(r.k==='ours'){SND.roar(r.pos);toast('Un ours surgit de sa grotte !','warn')}else{SND.growl();if(!S.rivTip){S.rivTip=1;toast('Des loups rivaux défendent leur territoire !','warn')}}}}
-    else if(r.state==='fight'){if(!S.P.alive||terr>(r.k==='ours'?45:90)){r.state='idle';continue}
-      const ang=Math.atan2(S.P.pos.x-r.pos.x,S.P.pos.z-r.pos.z);if(dP>2.6+(r.k==='ours'?.8:0)){sp=r.spd;moveTo(r,S.P.pos.x,S.P.pos.z,sp,dt,8)}else{r.yaw+=angDiff(r.yaw,ang)*dt*8;if(r.k!=='ours'){r.circ=(r.circ||0)+dt;r.pos.x+=Math.cos(ang)*dt*2*Math.sin(r.circ);r.pos.z-=Math.sin(ang)*dt*2*Math.sin(r.circ);mode='growl'}}
-      if(dP<3.2+(r.k==='ours'?1:0)&&r.cd<=0){r.cd=r.k==='ours'?2:1.5;r.bite=.35;S.P.hurt(r.dmg,r.pos);if(r.k==='ours'){SND.roar(r.pos);shake(1)}else SND.bite()}}
+    else if(r.wind>0){r.wind-=dt;mode='growl';r.yaw+=angDiff(r.yaw,Math.atan2(tgt.pos.x-r.pos.x,tgt.pos.z-r.pos.z))*Math.min(1,dt*10);r.warn.visible=true;r.warn.scale.setScalar(.6+Math.sin(S.time*30)*.25+(F.wind-r.wind));
+      if(r.wind<=0){r.warn.visible=false;r.bite=.35;r.cd=F.wind+1.1+Math.random()*.5;const reach=F.reach+.9;
+        if(r.k==='lynx'){r.leap=.35}else{r.pos.addScaledVector(V(Math.sin(r.yaw),0,Math.cos(r.yaw)),1.2)}
+        if(td<reach){if(tgt.p){S.P.hurt(r.dmg,r.pos);if(S.P.inv>0&&S.P.dodgeT>0)toast('Esquivé !','gold')}else{tgt.w.hp-=r.dmg;blood(V(tgt.pos.x,tgt.pos.y+1,tgt.pos.z),.8)}}
+        if(r.k==='ours'){SND.roar(r.pos);shake(.9);burst(V(r.pos.x+Math.sin(r.yaw)*2,r.pos.y+.3,r.pos.z+Math.cos(r.yaw)*2),0xe8eef6,14,5,.5,.8)}else SND.bite()}}
+    else if(r.state==='idle'||r.state==='hunt'||r.state==='eat'){
+      if(S.P.alive&&home<F.leash*.7&&td<F.aggro*Math.max(tgt.p?P_VIS():1,.45)){r.state='fight';r.prey=null;S.foe={n:r.n,o:r,t:S.time};if(r.k==='ours'){SND.roar(r.pos);r.wind=.9;toast('Un ours se dresse devant toi !','warn')}else if(r.k==='lynx')toast('Un lynx bondit des fourrés !','warn');else{SND.growl();toast(`${r.n} te défie !`,'warn')}}
+      else if(r.state==='eat'){mode='eat';if(r.t<=0)r.state='idle'}
+      else if(r.state==='hunt'){const a=r.prey;if(!a||a.state==='down'||a.state==='gone'||a.state==='hidden'){r.state=a&&a.state==='down'?'eat':'idle';r.t=6}else{sp=r.spd*.85;const d=moveTo(r,a.pos.x,a.pos.z,sp,dt,8);if(d<1.6+a.s.rad&&r.cd<=0){r.cd=.9;r.bite=.3;hitAnimal(a,1.5,'wild')}}}
+      else{if(r.t<=0){const an=RR(0,6.28),rr=RR(0,F.roam);r.tx=r.home.x+Math.cos(an)*rr;r.tz=r.home.z+Math.sin(an)*rr;r.t=RR(4,10);
+          if(r.k!=='alpha'&&Math.random()<.35){let b=null,bd=40;for(const a of S.animals){if(a.state!=='graze'||a.s.hp>3)continue;const d=d2(a.pos,r.pos);if(d<bd){bd=d;b=a}}if(b){r.prey=b;r.state='hunt'}}}
+        sp=moveTo(r,r.tx,r.tz,2.6,dt,4)>.4?2.6:0}}
+    else if(r.state==='fight'){if(!S.P.alive||d2(r.pos,r.home)>F.leash){r.state='idle';r.warn.visible=false;continue}
+      const ang=Math.atan2(tgt.pos.x-r.pos.x,tgt.pos.z-r.pos.z);
+      if(td>F.reach){sp=r.spd;moveTo(r,tgt.pos.x,tgt.pos.z,sp,dt,8)}else{r.yaw+=angDiff(r.yaw,ang)*dt*8;if(!F.quad){r.circ=(r.circ||0)+dt;r.pos.x+=Math.cos(ang)*dt*2.2*Math.sin(r.circ);r.pos.z-=Math.sin(ang)*dt*2.2*Math.sin(r.circ);mode='growl'}}
+      if(td<F.reach+.3&&r.cd<=0)r.wind=F.wind}
+    if(r.leap>0){r.leap-=dt;r.pos.addScaledVector(V(Math.sin(r.yaw),0,Math.cos(r.yaw)),dt*16);sp=16}
     r.bite=(r.bite||0)-dt;if(r.bite>0)mode='bite';
-    pushOut(r.pos,.6);r.pos.y=H(r.pos.x,r.pos.z);w.root.position.copy(r.pos);w.root.rotation.y=r.yaw;if(r.k==='ours')w.anim(dt,sp,{stagger:r.stag>0});else animWolf(w,dt,sp,{mode,snarl:r.state==='fight'})}}
+    pushOut(r.pos,.6);r.pos.y=H(r.pos.x,r.pos.z);w.root.position.copy(r.pos);w.root.rotation.y=r.yaw;
+    if(F.quad)w.anim(dt,sp,r.k==='ours'?{stagger:r.stag>0,rear:r.wind>0||r.bite>.15}:{stagger:r.stag>0,charge:r.wind>0});else animWolf(w,dt,sp,{mode,snarl:r.state==='fight'})}}
 
 /* ---------- meute ---------- */
 export function addPackWolf(i){const tints=['#c8c8d0','#8a8a92','#e4dccc','#a89a88'];const w=makeWolf(tints[i%4],2);w.root.scale.setScalar(.9);S.scene.add(w.root);const p={w,pos:V(S.P.pos.x+RR(-3,3),0,S.P.pos.z+RR(-3,3)),yaw:0,state:'follow',tgt:null,hp:40,cd:0,out:0,eat:0,i,mode:'normal'};S.pack.push(p);return p}
@@ -144,8 +174,8 @@ function updPack(dt){S.pack.forEach((p,i)=>{const w=p.w;if(p.out>0){p.out-=dt;w.
   if(p.hp<=0){p.out=90;toast('Un loup de ta meute, blessé, retourne à la tanière');return}p.cd-=dt;let sp=0,mode='normal';
   if(p.eat>0){p.eat-=dt;mode='eat'}
   else if(p.state==='follow'){const a=S.P.yaw+Math.PI+(i-(S.pack.length-1)/2)*.7,tx=S.P.pos.x+Math.sin(a)*(3+i*.6),tz=S.P.pos.z+Math.cos(a)*(3+i*.6),d=Math.hypot(tx-p.pos.x,tz-p.pos.z),ps=Math.hypot(S.P.vel.x,S.P.vel.z);sp=d>1?Math.min(15,Math.max(ps,d*2.2)):0;moveTo(p,tx,tz,sp,dt,8);if(d<1.2)p.yaw+=angDiff(p.yaw,S.P.yaw)*dt*4;if(S.P.mode==='crouch')mode='crouch';if(S.P.mode==='sleep'&&d<2)mode='sleep';if(S.P.mode==='howl')mode='howl';
-    if(S.P.huntT>0){let best=null,bd=32;for(const a of S.animals){if(a.state==='down'||a.state==='gone'||a.state==='hidden'||a.s.locked&&!S.P.cowsUnlocked)continue;const dd=d2(a.pos,p.pos)+a.s.hp*4;if(dd<bd){bd=dd;best=a}}for(const d of S.dogs)if(d.state==='chase'&&d2(d.pos,p.pos)<25){best=d;break}for(const r of S.rivals)if(r.state==='fight'&&d2(r.pos,p.pos)<30){best=r;break}if(best){p.tgt=best;p.state='hunt'}}}
-  else if(p.state==='hunt'){const t=p.tgt,alive=t&&(t.s?t.state!=='down'&&t.state!=='gone'&&t.state!=='hidden':t.hp>0&&t.state!=='flee'&&t.state!=='beaten'&&!t.gone);if(!alive||d2(p.pos,S.P.pos)>60){p.state='follow';p.tgt=null}else{sp=13;const d=moveTo(p,t.pos.x,t.pos.z,sp,dt,9);if(d<1.5+(t.s?t.s.rad:.6)&&p.cd<=0){p.cd=.85;mode='bite';SND.bite();if(t.s){if(hitAnimal(t,1,'pack')){p.eat=1.4;p.state='follow';p.tgt=null}}else if(t.type)hitDog(t,1);else hitRival(t,1.5)}}}
+    if(S.P.huntT>0){let best=null,bd=32;for(const a of S.animals){if(a.state==='down'||a.state==='gone'||a.state==='hidden'||a.s.locked&&!S.P.cowsUnlocked)continue;const dd=d2(a.pos,p.pos)+a.s.hp*4;if(dd<bd){bd=dd;best=a}}for(const d of S.dogs)if(d.state==='chase'&&d2(d.pos,p.pos)<25){best=d;break}for(const r of S.rivals)if((r.state==='fight'||r.wind>0)&&d2(r.pos,p.pos)<30){best=r;break}if(best){p.tgt=best;p.state='hunt'}}}
+  else if(p.state==='hunt'){const t=p.tgt,alive=t&&(t.s?t.state!=='down'&&t.state!=='gone'&&t.state!=='hidden':t.hp>0&&t.state!=='flee'&&t.state!=='beaten'&&t.state!=='down'&&!t.gone);if(!alive||d2(p.pos,S.P.pos)>60){p.state='follow';p.tgt=null}else{sp=13;const d=moveTo(p,t.pos.x,t.pos.z,sp,dt,9);if(d<1.5+(t.s?t.s.rad:.6)&&p.cd<=0){p.cd=.85;mode='bite';SND.bite();if(t.s){if(hitAnimal(t,1,'pack')){p.eat=1.4;p.state='follow';p.tgt=null}}else if(t.type)hitDog(t,1);else hitRival(t,1.5)}}}
   pushOut(p.pos,.6);p.pos.y=damp(p.pos.y,H(p.pos.x,p.pos.z),20,dt);w.root.position.copy(p.pos);w.root.rotation.y=p.yaw;animWolf(w,dt,p.eat>0?0:sp,{mode})})}
 
 /* ---------- boucle ---------- */
