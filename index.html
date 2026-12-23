@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>The Wolf of Great Deals</title>
-<meta name="claude:search" content="The Wolf of Great Deals is a 3D open-world game in the browser where a grey wolf sneaks into farms to snatch food, escapes guard dogs by sprinting or hiding in tall grass, grows wheat and carrots, cooks recipes in its den and upgrades it to unlock new areas. Realistic forest, farm and pasture landscape with day and night.">
+<title>Le Loup : la Grande Évasion</title>
+<meta name="claude:search" content="Le Loup : la Grande Évasion is a 3D stealth and chase game in the browser: a grey wolf sneaks into guarded farms, steals golden food and escapes to the exit while guard dogs with visible vision cones patrol, get suspicious and chase it. Hide crouched in tall grass, sprint with limited stamina, collect golden bones, 9 levels with stars, day and night.">
 <style>
 :root{--ink:#f4efe4;--dim:#c9c2b2;--panel:rgba(14,12,9,.82);--gold:#f2c230;--gold2:#ffdf7a;--wood:#5c3818;--line:rgba(255,230,170,.2)}
 *{box-sizing:border-box;min-width:0}
@@ -31,90 +31,81 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #loading .lb{width:min(320px,70vw);height:10px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden}#loadB{display:block;height:100%;width:5%;background:linear-gradient(90deg,#e3a21a,#ffe27a);transition:width .3s}
 #loadT{color:var(--dim);font-size:14px;min-height:20px}
 </style>
-<section id="loading"><h1>The Wolf<span>OF GREAT DEALS</span></h1><div class="lb"><i id="loadB"></i></div><div id="loadT">…</div></section>
+<section id="loading"><h1>Le Loup<span>LA GRANDE ÉVASION</span></h1><div class="lb"><i id="loadB"></i></div><div id="loadT">…</div></section>
 
 <style>
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}
-#res{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 12px;display:grid;grid-template-columns:auto auto;gap:6px 16px;font-weight:800;font-size:17px}
-#res div{display:flex;align-items:center;gap:7px}#res img{width:26px;height:26px}
-#bagbar{grid-column:1/3;height:7px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}#bagFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#c28a4a,#ffd34a);transition:width .2s}
-#goal{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(560px,calc(100vw - 380px));padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25}
-#goal img{width:34px;height:34px;flex:none}#goalT{flex:1}
-#cwrap{flex:none;width:44px;text-align:center;font-size:11px;color:var(--gold2)}#compass{width:34px;height:34px;display:block;margin:0 auto;transition:transform .12s linear}
-#map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:150px;height:150px;border-radius:50%}
-#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:172px;display:flex;gap:6px;pointer-events:auto}#sys button{width:48px;height:48px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}#sys img{width:30px;height:30px}
-#seedBtn{position:absolute;right:max(12px,env(safe-area-inset-right));top:230px;pointer-events:auto;display:flex;gap:6px;align-items:center;padding:6px 10px;font-weight:700;font-size:13px}#seedBtn img{width:24px;height:24px}
-#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,560px)}
+#top{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:210px}
+#lvlName{font:800 14px Georgia,serif;color:var(--gold2)}
+#top .r{display:flex;gap:14px;align-items:center;font-weight:800;font-size:17px}#top .r>span{display:flex;align-items:center;gap:6px}#top img{width:24px;height:24px}
+#vTime.over{color:#ff9a8a}#top small{color:var(--dim);font-weight:600;font-size:12px}
+#stam{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}#stamFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4fae2a,#a8e05a);transition:width .1s}#stamFill.low{background:linear-gradient(90deg,#c0392b,#f07a3a)}
+#goal{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 520px));min-width:240px;padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+#goal img{width:34px;height:34px;flex:none}#goalT{flex:1}#cwrap{flex:none;width:48px;text-align:center;font-size:11px;color:var(--gold2)}#compass{width:34px;height:34px;display:block;margin:0 auto;transition:transform .12s linear}
+#detect{position:absolute;left:50%;top:80px;transform:translateX(-50%);padding:7px 16px;font-weight:900;letter-spacing:.04em}#detect.chase{border-color:#e2452f;color:#ffb0a4;background:rgba(80,10,6,.85);animation:blink .5s infinite alternate}#detect.sus{border-color:var(--gold);color:#ffe9a8}#detect.hid{border-color:#6fe06a;color:#c8f5c0}
+@keyframes blink{to{transform:translateX(-50%) scale(1.06)}}
+#map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%}
+#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:182px;display:flex;gap:6px;pointer-events:auto}#sys button{width:48px;height:48px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:var(--gold2)}#sys img{width:28px;height:28px}
+#toast{position:absolute;left:50%;top:128px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,560px)}
 #toast div{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:600;text-align:center;animation:tin .3s}#toast .warn{border-color:#e0392b;color:#ffd0c8}#toast .gold{border-color:var(--gold);color:#ffe9a8}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
-#prompt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);pointer-events:auto;background:linear-gradient(#ffe27a,#e3a21a);color:#2a1a04;font-weight:800;padding:13px 22px;border-radius:14px;border:2px solid #8a5a06;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.4);animation:pulse 1.4s ease-in-out infinite}#prompt img{width:28px;height:28px}
-@keyframes pulse{50%{transform:translateX(-50%) scale(1.05)}}
+#banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);text-align:center;padding:16px 26px;width:min(560px,92vw);animation:tin .4s}#banA{color:var(--gold);font-weight:900;letter-spacing:.2em;font-size:14px}#banB{font:800 clamp(26px,5vw,40px) Georgia,serif;color:#fff4dc;margin:4px 0}#banC{color:var(--dim)}
 #flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(200,40,20,.5));opacity:0;transition:opacity .3s}
-#touch .pad{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:var(--panel);border:2px solid var(--line);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;gap:2px}
+#touch .pad{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:var(--panel);border:2px solid var(--line);pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;gap:2px}
 #touch .pad img{width:34px;height:34px}#touch .pad.on{background:rgba(242,194,48,.45);border-color:var(--gold)}
-#bSprint{right:20px}#bCrouch{right:104px}
+#bSprint{right:20px}#bCrouch{right:106px}
 #joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2)}#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.5)}
-@media(max-width:760px){#goal{top:auto;bottom:112px;width:calc(100vw - 24px);font-size:13px}#res{font-size:14px;gap:4px 10px;padding:7px 9px}#res img{width:21px;height:21px}#map{width:100px;height:100px}#sys{top:118px}#sys button{width:42px;height:42px}#seedBtn{top:168px}#prompt{bottom:200px}#toast{top:150px}}
+@media(max-width:820px){#goal{top:auto;bottom:118px;width:calc(100vw - 24px);font-size:14px}#top{min-width:0;padding:7px 9px}#top .r{font-size:14px;gap:9px}#top img{width:20px;height:20px}#map{width:104px;height:104px}#sys{top:124px}#sys button{width:42px;height:42px}#toast{top:180px}#detect{top:auto;bottom:178px}}
 </style>
 <div id="hud" class="hide">
   <div id="flash"></div>
-  <div id="res" class="pane">
-    <div><img data-i="coin" alt=""><span id="vCoins">0</span></div>
-    <div><img data-i="bag" alt=""><span id="vBag">0</span></div>
-    <div><img data-i="drop" alt=""><span id="vWater">0</span></div>
-    <div><img data-i="den" alt=""><span id="vDen">1</span></div>
-    <div id="bagbar"><i id="bagFill"></i></div>
+  <div id="top" class="pane">
+    <div id="lvlName"></div>
+    <div class="r"><span><img data-i="clock" alt=""><b id="vTime">0:00</b><small>/ <span id="vPar">0:00</span></small></span><span><img data-i="bone" alt=""><b id="vBones">0/3</b></span></div>
+    <div id="stam" title="Endurance"><i id="stamFill"></i></div>
   </div>
   <div id="goal" class="pane"><img id="goalI" alt=""><span id="goalT"></span><div id="cwrap"><img id="compass" data-i="arrow" alt=""><span id="dist"></span></div></div>
-  <canvas id="map" width="300" height="300"></canvas>
-  <div id="sys"><button id="bBook" aria-label="Livre"><img data-i="book" alt=""></button><button id="bPause" aria-label="Pause"><img data-i="pause" alt=""></button></div>
-  <button id="seedBtn" class="pane hide"></button>
+  <div id="detect" class="pane hide"></div>
+  <canvas id="map" width="320" height="320"></canvas>
+  <div id="sys"><button id="bRetry" aria-label="Recommencer">↻</button><button id="bLevels" aria-label="Niveaux"><img data-i="trophy" alt=""></button><button id="bPause" aria-label="Pause"><img data-i="pause" alt=""></button></div>
   <div id="toast"></div>
-  <button id="prompt" class="hide"><img data-i="den" alt=""><span data-fr="Entrer dans la tanière" data-en="Enter the den" data-key=" (E)"></span></button>
+  <div id="banner" class="pane hide"><div id="banA"></div><div id="banB"></div><div id="banC"></div></div>
   <div id="touch" class="hide">
     <div id="joy" class="hide"><div id="knob"></div></div>
     <button class="pad" id="bCrouch"><img data-i="crouch" alt=""><span data-fr="Cacher" data-en="Crouch"></span></button>
-    <button class="pad" id="bSprint"><img data-i="dash" alt=""><span data-fr="Courir" data-en="Sprint"></span></button>
+    <button class="pad" id="bSprint"><img data-i="dash" alt=""><span data-fr="Sprint" data-en="Sprint"></span></button>
   </div>
 </div>
 
 <style>
-.modal{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,6,4,.55)}
-.sheet{width:min(620px,94vw);max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(#2a1d10,#1a120a);border:2px solid #8a5a2e;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+.modal{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,6,4,.6)}
+.sheet{width:min(620px,94vw);max-height:90vh;display:flex;flex-direction:column;background:linear-gradient(#22301a,#121a0e);border:2px solid #6a8a3a;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
 .sheet header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sheet header h2{flex:1;font-size:22px;color:var(--gold2)}.sheet header img{width:32px;height:32px}
 .x{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.08);font-size:22px;font-weight:800}
-#dTabs{display:flex;gap:4px;padding:8px 10px 0;flex-wrap:wrap}#dTabs button{padding:8px 12px;border-radius:10px 10px 0 0;background:rgba(255,255,255,.06);font-weight:700;display:flex;gap:6px;align-items:center;min-height:42px}#dTabs button img{width:22px;height:22px}#dTabs button.on{background:#3a2914;color:var(--gold2)}
-#dBody,#pBody{padding:12px;overflow:auto;background:#3a2914}
-.row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:rgba(255,240,210,.07);margin-bottom:8px}
-.row img.big{width:52px;height:52px;flex:none}.row .info{flex:1;display:flex;flex-direction:column;gap:3px}.row small{display:flex;flex-wrap:wrap;gap:5px;align-items:center;color:var(--dim)}.row small img{width:18px;height:18px}
+#pBody,#lvBody{padding:12px;overflow:auto}
 img.mini{width:18px;height:18px;vertical-align:-3px}
-.ing{display:inline-flex;align-items:center;gap:2px;padding:1px 6px 1px 2px;border-radius:9px;background:rgba(255,255,255,.1)}.ing img{width:20px!important;height:20px!important}.ing.miss{background:rgba(224,57,43,.35)}
-.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}.tip,.empty{color:var(--dim);font-size:14px;text-align:center}
-.up{padding:12px;border-radius:12px;background:rgba(255,240,210,.07)}.up h3{color:var(--gold2);display:flex;gap:6px;align-items:center}.up ul{margin:8px 0 12px;padding-left:20px}
-.bar{height:12px;border-radius:12px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e3a21a,#ffe27a)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.card{background:rgba(255,240,210,.07);border-radius:12px;padding:8px;text-align:center;font-size:13px;display:flex;flex-direction:column;gap:4px;align-items:center}.card>img{width:58px;height:58px}.card.unk>img{filter:brightness(0);opacity:.35}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.keys,.ver{color:var(--dim);font-size:13px;text-align:center}
-#eod{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:25;width:min(440px,92vw);padding:14px;text-align:center;cursor:pointer;animation:tin .4s}
-#eodT{font:800 20px Georgia,serif;color:var(--gold2)}#eodS{color:var(--gold);font-size:24px;letter-spacing:4px}#eodG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}#eodG div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--dim)}#eodG img{width:26px;height:26px}#eodG b{font-size:17px;color:var(--ink)}#eodF{font-size:12px;color:var(--dim)}
-#vic .sheet{padding:20px;text-align:center;align-items:center;gap:10px}#vic h2{color:var(--gold2);font-size:28px}#vic img{width:110px;height:110px}
+#result .sheet{padding:22px 18px;align-items:center;text-align:center;gap:10px}
+#resT{font-size:34px}#resT.ok{color:#a8f09a}#resT.ko{color:#ff8a7a}
+.stars{font-size:46px;letter-spacing:8px;color:rgba(255,255,255,.18)}.stars span.on,.st span.on{color:var(--gold);text-shadow:0 0 14px rgba(255,200,60,.6)}
+#resL{list-style:none;padding:0;margin:0;display:grid;gap:6px;text-align:left;color:var(--dim)}#resL li.ok{color:var(--ink)}
+#resB{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+#lvTot{color:var(--gold);font-weight:900}
+#lvGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lv{background:rgba(255,240,210,.08);border:2px solid rgba(255,230,170,.2);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:118px}
+.lv b{font:900 26px Georgia,serif;color:#fff4dc}.lv .nm{font-size:12px;line-height:1.2;text-align:center;color:var(--dim)}.lv .st{font-size:20px;color:rgba(255,255,255,.2)}.lv small{color:var(--dim);font-size:11px}
+.lv.night{background:rgba(60,80,160,.18)}.lv.lock{opacity:.45;cursor:default}.lv:not(.lock):hover{border-color:var(--gold)}
 </style>
-<div id="den" class="modal hide"><div class="sheet">
-  <header><img data-i="den" alt=""><h2 data-fr="La tanière" data-en="The den"></h2><span style="display:flex;gap:5px;align-items:center;font-weight:800"><img data-i="coin" alt="" style="width:24px;height:24px"><span id="dCoins">0</span></span><button class="x" id="dClose" aria-label="Fermer">×</button></header>
-  <nav id="dTabs">
-    <button data-t="pantry"><img data-i="bag" alt=""><span data-fr="Garde-manger" data-en="Pantry"></span></button>
-    <button data-t="kitchen"><img data-i="pot" alt=""><span data-fr="Cuisine" data-en="Kitchen"></span></button>
-    <button data-t="den"><img data-i="up" alt=""><span data-fr="Tanière" data-en="Den"></span></button>
-    <button data-t="book"><img data-i="book" alt=""><span data-fr="Livre" data-en="Book"></span></button>
-  </nav>
-  <div id="dBody"></div>
+<div id="result" class="modal hide"><div class="sheet"><h2 id="resT"></h2><div id="resS" class="stars"></div><ul id="resL"></ul><div id="resB"></div></div></div>
+<div id="levels" class="modal hide"><div class="sheet">
+  <header><img data-i="trophy" alt=""><h2 data-fr="Niveaux" data-en="Levels"></h2><span id="lvTot"></span><button class="x" id="lvClose" aria-label="Fermer">×</button></header>
+  <div id="lvBody"><div id="lvGrid"></div></div>
 </div></div>
 <div id="pause" class="modal hide"><div class="sheet">
   <header><img data-i="pause" alt=""><h2 data-fr="Pause" data-en="Pause"></h2><button class="x" id="resume" aria-label="Reprendre">×</button></header>
   <div id="pBody"></div>
 </div></div>
-<div id="eod" class="pane hide"><div id="eodT"></div><div id="eodS"></div><div id="eodG"></div><div id="eodF"></div></div>
-<div id="vic" class="modal hide"><div class="sheet"><img data-i="trophy" alt=""><h2 id="vicT"></h2><p id="vicS"></p><p id="vicSt" style="font-size:13px;color:var(--dim)"></p><button class="btn gold" id="vicB" data-fr="Continuer à jouer" data-en="Keep playing"></button></div></div>
 
 <script src="playgama-bridge.js"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>

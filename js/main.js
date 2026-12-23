@@ -6,9 +6,10 @@ import { loadModels, updMixers } from './models.js';
 import { spawnAll, updAI, SP } from './ai.js';
 import { newPlayer, initPlayer, updatePlayer, updateCamera, camInput, camZoom } from './player.js';
 import { on } from './core.js';
-import { audioUnlock, setAudio, OPT, audioSuspend, audioResume } from './audio.js';
+import { audioUnlock, setAudio, OPT, audioSuspend, audioResume, SFX } from './audio.js';
+const SFXc = () => { try { SFX.click(); } catch (e) { } };
 import { Platform, Tel, GAME_VERSION } from './platform.js';
-import { G, L, initDeals, updateDeals, save, saveScore, applySave, openDen, closeDen, denClick, setTab, cycleSeed, openPanel, onNightfall, startDay, toast } from './deals.js';
+import { G, L, LEVELS, initEscape, updateEscape, startLevel, save, saveScore, applySave, showLevels, closePanels, resultClick, panel, toast, __R } from './escape.js';
 import { iconURL } from './icons.js';
 const $ = id => document.getElementById(id);
 if (MOBILE) document.body.classList.add('touch');
@@ -33,8 +34,8 @@ S.ui.flash = () => { const f = $('flash'); f.style.opacity = 1; setTimeout(() =>
 const inp = { mx: 0, mz: 0, sprint: false, walk: false, stealth: false, act: new Set() }; S.input = inp; const keys = new Set(); let sprintT = false;
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-  if (S.state === 'play') { if (e.code === 'KeyC' || e.code === 'ControlLeft') toggleCrouch(); if (e.code === 'KeyE' || e.code === 'Enter') { if (!$('prompt').classList.contains('hide')) openDen(); } if (e.code === 'Escape' || e.code === 'KeyP') pause(true); }
-  else if (openPanel && (e.code === 'Escape' || e.code === 'KeyE')) closeDen();
+  if (S.state === 'play') { if (e.code === 'KeyC' || e.code === 'ControlLeft') toggleCrouch(); if (e.code === 'KeyR' && __R.phase === 'play') startLevel(__R.lvl); if (e.code === 'Escape' || e.code === 'KeyP') pause(true); }
+  else if (panel === 'levels' && e.code === 'Escape') { closePanels(); }
   else if (S.state === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) pause(false);
 });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
@@ -63,17 +64,13 @@ const unlock = () => { audioUnlock(); ['pointerdown', 'keydown', 'touchstart'].f
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlock, true));
 
 /* ---------- menus ---------- */
-$('prompt').addEventListener('click', () => openDen());
-$('dClose').addEventListener('click', closeDen);
-$('den').addEventListener('pointerdown', e => { if (e.target.id === 'den') closeDen(); });
-$('dTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
-$('dBody').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b && !b.disabled) denClick(b.dataset.a, b.dataset.k); });
-$('seedBtn').addEventListener('click', e => { e.stopPropagation(); cycleSeed(); });
-$('bBook').addEventListener('click', () => openDen('book'));
+$('resB').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) { SFXc(); resultClick(b.dataset.r); } });
+$('lvGrid').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b && !b.disabled) { SFXc(); closePanels(); Platform.interstitial(); startLevel(+b.dataset.l); } });
+$('lvClose').addEventListener('click', () => { SFXc(); closePanels(); if (__R.phase !== 'play') startLevel(__R.lvl); });
+$('bLevels').addEventListener('click', () => { SFXc(); if (S.state === 'play') showLevels(); });
+$('bRetry').addEventListener('click', () => { SFXc(); if (S.state === 'play' && __R.phase === 'play') startLevel(__R.lvl); });
 $('bPause').addEventListener('click', () => pause(true));
 $('resume').addEventListener('click', () => pause(false));
-$('vicB').addEventListener('click', () => $('vic').classList.add('hide'));
-$('eod').addEventListener('click', () => $('eod').classList.add('hide'));
 let resetArm = false;
 function renderPause() {
   $('pBody').innerHTML = `
@@ -81,7 +78,7 @@ function renderPause() {
     <div class="opt"><span>${L('Bruitages', 'Sound effects')}</span><button class="btn small ${OPT.sound ? '' : 'off'}" data-o="sound">${OPT.sound ? L('Oui', 'On') : L('Non', 'Off')}</button></div>
     <div class="opt"><span>${L('Qualité graphique', 'Graphics quality')}</span><span>${Object.keys(QUALITY).map(q => `<button class="btn small ${S.qName === q ? 'gold' : ''}" data-q="${q}">${{ high: L('Élevée', 'High'), medium: L('Moyenne', 'Medium'), mobile: 'Mobile' }[q]}</button>`).join(' ')}</span></div>
     <div class="opt"><span>${L('Langue', 'Language')}</span><span><button class="btn small ${Platform.lang === 'fr' ? 'gold' : ''}" data-l="fr">Français</button> <button class="btn small ${Platform.lang === 'en' ? 'gold' : ''}" data-l="en">English</button></span></div>
-    <p class="keys">${MOBILE ? L('Joystick à gauche pour bouger, glisse à droite pour tourner la caméra.', 'Joystick on the left to move, swipe on the right to turn the camera.') : L('Bouger : ZQSD / WASD / flèches · Courir : Maj · Se cacher : C · Tanière : E · Caméra : souris', 'Move: WASD / arrows · Sprint: Shift · Crouch: C · Den: E · Camera: mouse')}</p>
+    <p class="keys">${MOBILE ? L('Joystick à gauche pour bouger, glisse à droite pour tourner la caméra.', 'Joystick on the left to move, swipe on the right to turn the camera.') : L('Bouger : ZQSD / WASD / flèches · Courir : Maj · Se cacher : C · Recommencer : R · Caméra : souris', 'Move: WASD / arrows · Sprint: Shift · Crouch: C · Restart: R · Camera: mouse')}</p>
     <p class="ver"><button class="btn small off" data-r="1">${resetArm ? L('Touche encore pour tout effacer', 'Tap again to erase everything') : L('Effacer la partie', 'Reset progress')}</button> · ${L('Version', 'Version')} ${GAME_VERSION}</p>`;
 }
 $('pBody').addEventListener('click', e => {
@@ -116,9 +113,9 @@ function safePos() { const p = S.P.pos; if (Number.isFinite(p.x) && Number.isFin
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; S.time += dt;
-  const live = S.state === 'play' && !openPanel && !platHold;
+  const live = S.state === 'play' && !panel && !platHold;
   if (live) {
-    readKeys(); const spd = updatePlayer(dt, inp); safePos(); updAI(dt); updateEnv(dt, S.P.pos); updFx(dt); updMixers(dt); updateDeals(dt); updateCamera(dt, spd);
+    readKeys(); const spd = updatePlayer(dt, inp); safePos(); updAI(dt); updateEnv(dt, S.P.pos); updFx(dt); updMixers(dt); updateEscape(dt); updateCamera(dt, spd);
   } else updateEnv(0, S.P.pos);
   Tel.frame(now, live);
   renderer.render(S.scene, S.camera);
@@ -138,8 +135,7 @@ async function boot() {
   for (const arr of [S.dogs, S.farmers, S.rivals, S.pack]) { for (const o of arr) { const r = (o.v && o.v.root) || (o.w && o.w.root); if (r) S.scene.remove(r); } arr.length = 0; }
   S.P = newPlayer(); initPlayer(); S.P.hurt = () => { };
   status(L('Le loup se réveille…', 'The wolf wakes up…'), 85);
-  initDeals(); startDay();
-  on('nightfall', () => onNightfall());
+  initEscape(); startLevel(Math.min(G.unl, LEVELS.length) - 1);
   S.state = 'play'; requestAnimationFrame(frame);
   status('', 100); $('loading').classList.add('hide'); $('hud').classList.remove('hide'); if (MOBILE) $('touch').classList.remove('hide');
   Platform.ready(); Platform.start();

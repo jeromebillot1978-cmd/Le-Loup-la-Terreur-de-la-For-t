@@ -82,3 +82,5 @@ export function iconURL(name,px=96){const k=name+px;if(ICACHE[k])return ICACHE[k
 export function iconCanvas(name,px=128){const cv=document.createElement('canvas');cv.width=cv.height=px;drawIcon(cv.getContext('2d'),name,px/2,px/2,px*.9);return cv}
 export function img(name,cls){return `<img ${cls?`class="${cls}"`:''} src="${iconURL(name)}" alt="">`}
 export {drawIcon,ICON};
+ICON.clock=function(c){c.fillStyle='#8a5a2e';c.fillRect(-5,-30,10,7);ell(c,0,4,25,25,rg(c,0,4,25,'#fffaf0','#d9c9a8'),'#5a3412',4);c.strokeStyle='#5a3412';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(0,4);c.lineTo(0,-11);c.moveTo(0,4);c.lineTo(10,10);c.stroke();ell(c,0,4,3,3,'#c0392b')};
+ICON.bone=function(c){c.save();c.rotate(-.5);c.fillStyle=rg(c,0,0,30,'#fff3a0','#e0a21a');c.strokeStyle='#9a600a';c.lineWidth=3;c.beginPath();c.rect(-17,-5,34,10);c.fill();c.stroke();for(const s of[-1,1])for(const t of[-1,1])ell(c,s*19,t*6,8,8,rg(c,s*19,t*6,8,'#fff3a0','#e0a21a'),'#9a600a',3);c.fillRect(-17,-4,34,8);c.restore()};

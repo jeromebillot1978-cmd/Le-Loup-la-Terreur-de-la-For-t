@@ -1,6 +1,6 @@
 // Couche plateforme : SDK Playgama Bridge (s'il est là), sauvegarde protégée, pubs à rythme limité, télémétrie.
 // Sans SDK (ordinateur, autre site), le jeu tourne quand même : sauvegarde dans le navigateur, pas de pub.
-export const GAME_VERSION = '3.0.0';
+export const GAME_VERSION = '4.0.0';
 const SAVE_KEY = 'save', LOCAL_KEY = 'wolf3d_bonnes_affaires', BACKUP_KEY = 'wolf3d_bonnes_affaires_backup';
 const B = () => window.bridge;
 
