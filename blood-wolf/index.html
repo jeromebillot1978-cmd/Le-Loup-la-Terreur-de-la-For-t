@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blood Wolf : la Terreur des Fermes</title>
+<meta name="claude:search" content="Jeu de survie 3D en monde ouvert où l'on incarne un loup gris sauvage qui chasse les animaux des fermes et des forêts : poules, moutons, vaches, cerfs, sangliers. Chiens de garde, fermiers qui donnent l'alerte, loups rivaux et ours dans les montagnes, missions, jour et nuit, pluie et orage. Jouable au clavier et à la souris ou au tactile sur téléphone, dans l'esprit d'un simulateur de loup sombre et réaliste.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#eef0f4;--dim:#a7adba;--panel:rgba(8,10,16,.8);--red:#b3121b;--red2:#e0392b;--gold:#f2c230;--line:rgba(255,255,255,.13)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05070c;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.05}h1,h2{font-family:Cinzel,Georgia,serif}
+.hide{display:none!important}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+#title{position:fixed;inset:0;z-index:30;background:#05070c url(tex/titre.jpg) center/cover no-repeat;display:flex;align-items:center}
+#title::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,12,.94) 0%,rgba(5,7,12,.6) 40%,rgba(5,7,12,0) 70%)}
+#title .txt{position:relative;padding:32px clamp(20px,6vw,80px);max-width:640px;display:grid;gap:18px}
+#title h1{font-size:clamp(46px,8vw,92px);font-weight:900;letter-spacing:.02em;color:#f3efe8;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+#title h1 span{display:block;color:var(--red2);font-size:.34em;letter-spacing:.12em;margin-top:8px}
+#title p{margin:0;color:#c8ccd6;max-width:48ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.big{background:var(--red);color:#fff;font-weight:800;padding:14px 26px;border-radius:12px;font-size:18px;min-height:50px;box-shadow:0 8px 30px rgba(179,18,27,.4)}
+.big:disabled{opacity:.6;cursor:wait}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line);padding:12px 18px;border-radius:12px;min-height:48px}
+.q{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+.qbtn{padding:8px 12px;border-radius:9px;background:rgba(255,255,255,.07);border:1px solid var(--line);min-height:40px}.qbtn.on{background:var(--gold);color:#1a1405;font-weight:800}
+@media(max-width:700px){#title{align-items:flex-end}#title::before{background:linear-gradient(0deg,rgba(5,7,12,.96) 0%,rgba(5,7,12,.5) 55%,rgba(5,7,12,0) 80%)}#title .txt{padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
+</style>
+<section id="title"><script>if(Math.random()<.5)document.currentScript.parentNode.style.backgroundImage='url(tex/combat.jpg)'</script>
+  <div class="txt">
+    <h1>Blood Wolf<span>La Terreur des Fermes</span></h1>
+    <p>Tu n'es pas un loup gentil. Traque, approche dans les hautes herbes, bondis et dévore. Fuis les chiens et les torches, affronte les loups rivaux, forme ta meute et deviens le prédateur dominant de la vallée.</p>
+    <div class="cta"><button class="big" id="play" disabled>Chargement…</button><button class="ghost hide" id="newGame">Nouvelle partie</button></div>
+    <div class="q">Qualité graphique : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
+#stats{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 12px;width:min(250px,44vw);display:grid;gap:5px}
+.lv{display:flex;align-items:center;gap:10px}.lv b{font-family:Cinzel,serif;color:var(--gold);font-size:18px}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:8px;transition:width .15s}
+.lab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:-3px}
+#hpB i{background:#d6362a}#foodB i{background:#e08a2a}#stB i{background:#7fb0ff}#pwB i{background:linear-gradient(90deg,#8a1a2a,#f2c230)}#xpB{height:4px}#xpB i{background:#fff}
+#mission{position:absolute;left:max(12px,env(safe-area-inset-left));top:210px;width:min(250px,44vw);padding:10px 12px}
+#mission small{display:block;color:var(--gold);font-size:11px;letter-spacing:.06em}#mT{font-weight:800}#mD{font-size:13px;color:var(--dim);line-height:1.35}#mP{font-weight:800;color:var(--gold)}
+#top{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 14px;display:flex;gap:14px;align-items:center;font-size:13px;white-space:nowrap}
+#menace{display:flex;gap:4px}#menace s{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);text-decoration:none}#menace s.on{background:var(--red2);box-shadow:0 0 8px var(--red2)}
+#detect{font-weight:800}#detect.ok{color:#7ee08a}#detect.mid{color:var(--gold)}#detect.red{color:#ff5a48}#top b{color:var(--gold)}
+#foe{position:absolute;left:50%;top:62px;transform:translateX(-50%);width:min(340px,70vw);padding:8px 12px;text-align:center}#foe b{font-family:Cinzel,serif;color:#ffb0a0;font-size:15px}#foeB{height:9px;margin-top:4px}#foeB i{background:linear-gradient(90deg,#7a0a0c,#e0392b)}
+#map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%;border:2px solid var(--line);background:rgba(8,10,16,.7)}
+#zinfo{position:absolute;right:max(12px,env(safe-area-inset-right));top:182px;width:160px;text-align:center;font-size:12px;color:var(--dim)}#zN{display:block;color:var(--ink);font-weight:800;font-size:13px}
+#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:236px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
+#toast{position:absolute;left:50%;top:110px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,540px)}
+#toast div{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:600;text-align:center;animation:tin .3s}#toast .warn{border-color:var(--red2);color:#ffd0c8}#toast .gold{border-color:var(--gold);color:#ffe7a1}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#prompt{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);pointer-events:auto;background:var(--gold);color:#1a1405;font-weight:800;padding:12px 20px;border-radius:12px}
+#flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(150,10,10,.6));opacity:0;transition:opacity .3s}
+#keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
+body.touch #keys{display:none}
+@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:128px;width:110px;font-size:10px}#sys{top:170px}#mission{top:182px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#foe{top:auto;bottom:calc(262px + env(safe-area-inset-bottom));width:min(220px,58vw)}#toast{top:auto;bottom:calc(300px + env(safe-area-inset-bottom));width:min(92vw,360px);font-size:13px}#prompt{bottom:calc(240px + env(safe-area-inset-bottom));left:12px;transform:none}#top{top:auto;left:12px;transform:none;bottom:calc(222px + env(safe-area-inset-bottom));font-size:11px;gap:8px}#stats{width:min(190px,50vw);gap:3px}}
+</style>
+<div id="hud" class="hide">
+  <div id="flash"></div>
+  <div id="stats" class="pane">
+    <div class="lv"><b id="lvl">Niv. 1</b><div class="bar" id="xpB" style="flex:1"><i></i></div></div>
+    <div class="lab"><span>Santé</span></div><div class="bar" id="hpB"><i></i></div>
+    <div class="lab"><span>Faim</span></div><div class="bar" id="foodB"><i></i></div>
+    <div class="lab"><span>Endurance</span></div><div class="bar" id="stB"><i></i></div>
+    <div class="lab"><span>Puissance</span></div><div class="bar" id="pwB"><i></i></div>
+  </div>
+  <div id="mission" class="pane"><small>MISSION</small><div id="mT"></div><div id="mD"></div><div id="mP"></div></div>
+  <div id="top" class="pane"><span id="detect">Visible</span><span>Menace</span><span id="menace"><s></s><s></s><s></s><s></s><s></s></span><span>Trophées <b id="bones">0</b></span></div>
+  <div id="foe" class="pane hide"><b id="foeN"></b><div class="bar" id="foeB"><i></i></div></div>
+  <canvas id="map" width="320" height="320"></canvas>
+  <div id="zinfo"><span id="zN"></span><span id="envL"></span></div>
+  <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
+  <div id="toast"></div>
+  <button id="prompt" class="hide">Entrer dans la tanière (E)</button>
+  <div id="keys">ZQSD bouger · Maj sprint · Alt marcher · C ramper · Espace sauter/bondir · Clic mordre · V/clic droit esquive · R féroce · G grogner · H hurler · X dormir · E tanière · L verrouillage</div>
+</div>
+
+<style>
+#touch{position:fixed;inset:0;z-index:12;pointer-events:none}
+#joy{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(242,194,48,.7)}
+#pads{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,58px);grid-auto-rows:58px;gap:8px;pointer-events:auto}
+#pads button{border-radius:50%;background:rgba(8,10,16,.75);border:2px solid var(--line);font-size:11px;font-weight:800;touch-action:none;line-height:1.1}
+#pads button.on{border-color:var(--gold);color:var(--gold)}
+#pads .atk{grid-column:3;grid-row:2/4;}#pads [data-a=dodge]{grid-column:3;grid-row:4}#pads .atk{width:80px;height:80px;align-self:center;justify-self:center;background:rgba(179,18,27,.85);border-color:#ff9a8a;font-size:13px}
+</style>
+<div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
+  <div id="pads">
+    <button data-a="howl">Hurler</button><button data-a="growl">Grogner</button><button data-a="use">E</button>
+    <button data-a="feroce">Féroce</button><button data-a="jump">Bondir</button><button data-a="bite" class="atk">Mordre</button>
+    <button data-a="stealth" id="bStealth">Ramper</button><button data-a="sprint" id="bSprint">Sprint</button>
+    <button data-a="dodge">Esquive</button>
+  </div>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,4,8,.7);padding:14px}
+.card{width:min(680px,100%);max-height:92vh;overflow:auto;padding:22px;border-radius:18px;background:#0c0f17;border:1px solid var(--line)}
+.card h2{font-size:30px;margin-bottom:6px}.card>p{color:var(--dim);margin:0 0 12px}
+.res{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-weight:600;font-size:14px}.res b{color:var(--gold)}
+#tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}#tabs button{padding:9px 14px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);min-height:42px}#tabs button.on{background:var(--red);border-color:var(--red)}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.up h3{font-size:16px}.up small{color:var(--dim);display:block}
+.pips{display:flex;gap:3px;margin-top:5px}.pips i{width:16px;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}.pips i.on{background:var(--gold)}
+.up button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 14px;border-radius:10px;min-height:44px;white-space:nowrap}.up button:disabled{background:#2e3444;color:#8a93a6;cursor:default}
+.ms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.ms small{grid-column:1;color:var(--dim)}.ms span{grid-row:1/3;grid-column:2;font-weight:800;color:var(--dim)}.ms.cur span{color:var(--gold)}.ms.done b,.ms.done span{color:#7ee08a}.ms .bar{grid-column:1}
+.sub{margin:16px 0 4px;font-size:18px;font-family:Cinzel,serif}.note{color:var(--dim);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+</style>
+<div id="den" class="modal hide"><div class="card">
+  <h2>La Tanière</h2><p>Ici tu es à l'abri. Dors pour soigner tes blessures et sauvegarder.</p>
+  <div class="res" id="dRes"></div>
+  <div id="tabs"><button data-t="skills">Compétences</button><button data-t="pack">Meute</button><button data-t="missions">Missions</button><button data-t="terr">Territoires</button></div>
+  <div id="dBody"></div>
+  <div class="row"><button class="big" id="sleepBtn">Dormir</button><button class="ghost" id="leave">Ressortir chasser</button></div>
+</div></div>
+<div id="pause" class="modal hide"><div class="card"><h2>Pause</h2><p>La forêt retient son souffle.</p>
+  <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
+  <p class="note" style="margin-top:14px">Ordinateur : ZQSD déplacement · souris caméra · clic gauche attaque · clic droit ou V esquive · Espace saut (en courant : bond sur la proie) · Maj sprint · Alt marcher · C discrétion · H hurlement · G grognement · R attaque féroce · X dormir · E interaction.<br>Téléphone : joystick à gauche, glisser à droite pour la caméra, boutons à droite.</p>
+  <div class="row"><button class="big" id="resume">Reprendre</button></div></div></div>
+<div id="dead" class="modal hide"><div class="card"><h2>Le loup s'effondre…</h2><p id="deadTxt"></p><div class="row"><button class="big" id="respawn">Se relever à la tanière</button></div></div></div>
+
+<style>
+#cine{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center}
+#cineV{width:100%;height:100%;object-fit:contain;background:#000}
+#cineT{position:absolute;z-index:2;left:0;right:0;bottom:calc(8% + env(safe-area-inset-bottom));text-align:center;font-family:Cinzel,serif;font-size:clamp(22px,4vw,40px);color:#f3efe8;text-shadow:0 2px 18px #000;animation:tin 1s}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:9%;background:#000;z-index:1}#cine::before{top:0}#cine::after{bottom:0}
+#cineSkip{position:absolute;z-index:2;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));background:rgba(255,255,255,.1);border:1px solid var(--line);padding:10px 16px;border-radius:10px;min-height:44px}
+</style>
+<div id="cine" class="hide"><video id="cineV" playsinline preload="auto"></video><div id="cineT"></div><button id="cineSkip">Passer ›</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+<script>window.__flash=()=>{const f=document.getElementById('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,250)}</script>
+</body>
+</html>

@@ -1,27 +1,36 @@
-# Blood Wolf : la Terreur des Fermes
+# The Wolf of Great Deals (3D)
 
-Jeu de survie 3D en monde ouvert (Three.js), jouable dans le navigateur sur ordinateur et téléphone.
-Tu incarnes un loup gris sauvage qui chasse les animaux des fermes et des forêts pour survivre et devenir le prédateur dominant de la vallée.
+Le jeu « The Wolf of Great Deals » refait dans le monde 3D de Blood Wolf (Three.js), jouable dans le navigateur sur ordinateur et téléphone.
+Un loup malin chaparde la nourriture des fermes, échappe aux chiens de garde, cultive son potager, cuisine des recettes dans sa tanière et l'agrandit pour ouvrir de nouvelles zones.
 
-## Contenu
-- **5 zones reliées par des chemins** : forêt sombre (tanière), ferme (poulailler, granges, mare, enclos), pâturages (bergerie, troupeaux), grand élevage (vaches, silos), montagnes enneigées (loups rivaux, alpha noir, ours).
-- **13 espèces** : poule, coq, canard, lapin, agneau, mouton, bélier, chèvre, cheval, vache, veau, cerf, sanglier — chacune avec sa vitesse, sa peur, sa défense (charge, ruade, coups de bec) et son refuge (poulailler, bergerie, mare).
-- **Chiens de berger et de garde, fermiers** qui patrouillent, sonnent l'alerte et attaquent avec torche ou fourche ; la défense se renforce quand tu chasses dans une zone.
-- **Duel loup contre chien** (d'après WolfDogDuel) : endurance et posture pour les deux combattants, attaques en 3 phases (préparation, frappe, récupération), morsure et charge du chien, chien qui tourne autour du loup et esquive, contre-morsure quand les deux mordent en même temps, déséquilibre quand la posture tombe à zéro, grognement qui intimide.
-- **Duels en direct** : caméra de côté qui cadre le loup et son adversaire, verrouillage automatique, bond à la gorge, ours dressé qui frappe des deux pattes, buée et neige projetée.
-- **Combats contre les animaux sauvages** : ours (se dresse avant de frapper), lynx (bondit depuis les fourrés), loups errants, loups rivaux et alpha noir, sangliers et cerfs qui se défendent. Attaques annoncées (lueur rouge) à esquiver, barre de vie de l'adversaire, arrêt sur image à l'impact, mise à mort au ralenti, sang stylisé. Les prédateurs chassent aussi les autres animaux.
-- **Loup** : esquive (V / clic droit), marche, course, sprint, discrétion (accroupi, caché dans les hautes herbes), saut, bond sur la proie, morsures en combo, attaque féroce, grognement, hurlement à la lune, manger, dormir, se relever.
-- **4 jauges** : santé, faim, endurance, puissance. Expérience, niveaux et 6 compétences.
-- **10 missions** + 3 défis quotidiens, territoires à conquérir, tanière à agrandir, meute à recruter.
-- **Jour/nuit** (lever, journée, coucher, nuit, pleine lune) et **météo** (pluie, orage, brouillard).
-- Sang stylisé (gouttes et traces temporaires), sans mutilation.
-- 3 niveaux de qualité graphique (Bas / Moyen / Élevé).
+Le jeu Blood Wolf d'origine est conservé tel quel dans le dossier [`blood-wolf/`](blood-wolf/).
+
+## Le jeu (version 3.0.0, cœur du jeu)
+- **Chaparder** : la nourriture brille sur le sol des zones (pommes, pain, œufs, fromage, saucisses). On la ramasse en marchant dessus ; le sac a une place limitée.
+- **Chiens de garde** : ils patrouillent dans chaque zone et voient moins loin de nuit, dans les hautes herbes ou quand le loup est accroupi (C). S'ils l'attrapent, ils reprennent la moitié du sac. Il suffit de sprinter (Maj) ou de se cacher pour leur échapper. Aucun combat, aucun sang : les animaux de la ferme sont paisibles.
+- **Dépôt** : le cercle doré devant la tanière range le butin au garde-manger.
+- **Potager** : marcher sur un champ plante, arrose (eau du puits) et récolte. Blé dès le début, carottes avec la tanière niveau 2.
+- **Tanière** (E ou bouton) : garde-manger (vendre, ou tout vendre ×2 avec une pub récompensée), cuisine (8 recettes, +50 % la première fois), agrandissement (5 niveaux : sac, champs, zones, Tanière dorée), livre de recettes.
+- **Zones** : la ferme (niveau 1), les pâturages (niveau 2), le grand élevage (niveau 3).
+- **Tutoriel guidé** par l'objectif en haut de l'écran, une boussole et une flèche dans le monde.
+- **Fin de journée** à la tombée de la nuit (bilan et étoiles), **victoire** avec les 8 recettes et la tanière niveau 5.
+- Musique et bruitages composés (pas de bips), icônes dessinées (pas d'emoji), français et anglais.
+
+## Playgama
+- SDK Playgama Bridge (`playgama-bridge.js` + `playgama-bridge-config.json`), `game_ready` dès que le monde est prêt, sans écran titre.
+- Sauvegarde protégée : stockage de la plateforme + copie de secours dans le navigateur ; au chargement, la sauvegarde la plus avancée gagne.
+- Pause et coupure du son quand la plateforme le demande ; pubs interstitielles espacées (pas avant 3 minutes, puis au moins 4 minutes entre deux).
+- Télémétrie : étapes du tutoriel, chapardage réussi ou raté, recettes, niveaux de tanière, journées, fin du jeu, mesures de performance.
+- Three.js 0.160 est inclus dans `vendor/` : aucun fichier n'est chargé depuis un autre site.
 
 ## Structure
-- `index.html` — interface, menus, commandes tactiles
-- `js/core.js` outils et état · `js/world.js` monde, ciel, météo · `js/models.js` loup et animaux · `js/ai.js` comportements · `js/player.js` loup du joueur et caméra · `js/game.js` progression, missions, sauvegarde · `js/fx.js` effets et sons · `js/main.js` démarrage et boucle
-- `tex/` textures (Gemini) · `models/` modèles .glb facultatifs (voir `models/LISEZMOI.md`)
+- `index.html` — page du jeu (interface).
+- `js/main.js` — démarrage, commandes clavier/souris/tactile, boucle.
+- `js/deals.js` — règles du jeu : nourriture, chiens, potager, tanière, tutoriel, interface.
+- `js/platform.js`, `js/audio.js`, `js/icons.js` — plateforme, son, icônes.
+- `js/core.js`, `js/world.js`, `js/models.js`, `js/player.js`, `js/ai.js`, `js/fx.js` — moteur 3D repris de Blood Wolf.
+- `tex/` — textures du monde.
 
-Aucune étape de compilation : la page se sert telle quelle (Vercel, GitHub Pages…).
-
-Une version 2D peinte (vue de côté) est conservée dans le dossier `2d/`.
+## Commandes
+- Ordinateur : ZQSD / WASD / flèches pour bouger, Maj pour courir, C pour se cacher, E pour la tanière, souris pour la caméra, Échap pour la pause.
+- Téléphone : joystick à gauche, glisser à droite pour la caméra, boutons Courir et Cacher.
