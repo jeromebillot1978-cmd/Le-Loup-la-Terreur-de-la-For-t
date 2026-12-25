@@ -3,7 +3,8 @@
 Version 3D du jeu publié sur Playgama (« The Wolf of Great Deals », 1.8.0) : **tout le jeu** (vol de nourriture, dépôt, ferme, arrosage, ateliers et recettes, troc, territoires, vergers magiques, louveteaux, défis, pluie d'or…) avec le monde dessiné en **Three.js**.
 
 - `game.js`, `style.css`, `img/` : le jeu complet, identique à la version Playgama (logique, interface, sauvegarde).
-- `js/r3d.js` : rendu 3D. Loup, chiens, renards, fermier et louveteaux sculptés (`js/models.js`), bâtiments, arbres, buissons, clôtures et phare en volume, objets à ramasser en icônes peintes, sol peint du jeu projeté au sol, ombres, jour et nuit. La toile 2D par-dessus ne garde que les textes, flèches et effets d'écran.
+- Le site affiche le jeu avec **ses propres graphismes peints** (comme sur Playgama). L'essai de rendu 3D (`js/r3d.js`) est gardé dans le dépôt mais n'est plus chargé.
+- `js/r3d.js` (non chargé) : essai de rendu 3D. Loup, chiens, renards, fermier et louveteaux sculptés (`js/models.js`), bâtiments, arbres, buissons, clôtures et phare en volume, objets à ramasser en icônes peintes, sol peint du jeu projeté au sol, ombres, jour et nuit. La toile 2D par-dessus ne garde que les textes, flèches et effets d'écran.
 - `blood-wolf/` : l'ancien jeu Blood Wolf.
 
 L'ancienne « Grande Évasion » est remplacée (toujours dans l'historique Git, commit f35fec6).
