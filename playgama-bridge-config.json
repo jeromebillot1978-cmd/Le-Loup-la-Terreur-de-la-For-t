@@ -1,7 +1,4 @@
 {
-  "advertisement": {
-    "minimumDelayBetweenInterstitial": 180
-  },
   "leaderboards": [
     { "id": "chef_fermier", "isMain": true }
   ]
