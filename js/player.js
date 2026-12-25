@@ -23,6 +23,8 @@ export const xpNeed=P=>60+(P.lvl-1)*45;
 
 let duelK=0,camRecoil=0,fov=58;const duelPos=V(),duelLook=V();let W,camYaw=Math.PI+.5,camPitch=.3,camDist=7.5,lastDrag=-9;const camT=V();
 export function initPlayer(){const P=S.P;W=makeWolf('#ffffff',S.Q.fur);S.scene.add(W.root);P.W=W;const d=SITES.den.door;P.pos.set(d.x+Math.sin(SITES.den.ang)*4,0,d.z+Math.cos(SITES.den.ang)*4);P.pos.y=H(P.pos.x,P.pos.z);P.yaw=SITES.den.ang+Math.PI;camT.copy(P.pos);camYaw=P.yaw+Math.PI}
+// change la robe du loup (loups à débloquer) : on reconstruit le modèle à la même place
+export function setWolfTint(hex){if(!W)return;const o=W.root;const n=makeWolf(hex,S.Q.fur);n.root.position.copy(o.position);n.root.rotation.copy(o.rotation);n.root.scale.copy(o.scale);S.scene.remove(o);S.scene.add(n.root);W=n;S.P.W=n}
 export function camInput(dx,dy,touch){camYaw-=dx*(touch?.008:.0055);camPitch=clamp(camPitch+dy*.004,.04,1.15);lastDrag=S.time}
 export function camZoom(d){camDist=clamp(camDist+d,4,16)}
 

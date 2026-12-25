@@ -5,6 +5,14 @@ Le loup se glisse dans une ferme gardée, vole le butin doré et file vers la so
 
 Le jeu Blood Wolf d'origine est conservé tel quel dans le dossier [`blood-wolf/`](blood-wolf/).
 
+## Nouveautés 5.0.0 (plus d'action, plus de niveaux, loups à débloquer)
+- **25 niveaux** sur 5 zones (la ferme, les pâturages, la vallée de l'ouest, le grand élevage, les montagnes enneigées) et un **boss** : le Grand Molosse, qui voit très loin, court vite et lâche difficilement.
+- **Ruée** (Espace ou bouton Ruée) : un bond rapide pour échapper à un chien (« Esquive ! »), rechargement en 1,8 s.
+- **Bonus sur la carte** : Éclair (endurance infinie et vitesse pendant 7 s) et Fumigène (les chiens proches sont sonnés 3 s et perdent le loup).
+- **Alarme** à partir du niveau 4 : une fois le butin volé, un compte à rebours démarre ; à zéro, tous les chiens accourent.
+- **Nouveau chien** : le lévrier, qui voit court mais court très vite.
+- **Os dorés** : chaque os ramassé, chaque niveau réussi et chaque nouvelle étoile en rapportent ; ils servent à débloquer **7 loups** (gris, ombre, roux, neiges, fantôme, doré, alpha), chacun avec sa robe et son talent (discrétion, vitesse, endurance, herbes hautes, os doublés…). Une pub récompensée donne +15 os (au plus toutes les 2 minutes).
+
 ## Le jeu (version 4.0.0)
 - **9 niveaux courts** sur 3 zones (la ferme, les pâturages, le grand élevage), dont 3 de nuit. Chaque niveau terminé ouvre le suivant.
 - **Objectif** : voler le butin doré (avec son rayon de lumière), puis rejoindre la sortie verte. Une flèche, une boussole et la mini-carte guident le joueur.
