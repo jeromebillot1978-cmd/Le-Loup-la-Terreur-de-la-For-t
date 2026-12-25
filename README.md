@@ -1,3 +1,15 @@
+# The Wolf of Great Deals 3D (Le Loup des Bonnes Affaires en 3D)
+
+Version 3D du jeu publié sur Playgama (« The Wolf of Great Deals », 1.8.0) : **tout le jeu** (vol de nourriture, dépôt, ferme, arrosage, ateliers et recettes, troc, territoires, vergers magiques, louveteaux, défis, pluie d'or…) avec le monde dessiné en **Three.js**.
+
+- `game.js`, `style.css`, `img/` : le jeu complet, identique à la version Playgama (logique, interface, sauvegarde).
+- `js/r3d.js` : rendu 3D. Loup, chiens, renards, fermier et louveteaux sculptés (`js/models.js`), bâtiments, arbres, buissons, clôtures et phare en volume, objets à ramasser en icônes peintes, sol peint du jeu projeté au sol, ombres, jour et nuit. La toile 2D par-dessus ne garde que les textes, flèches et effets d'écran.
+- `blood-wolf/` : l'ancien jeu Blood Wolf.
+
+L'ancienne « Grande Évasion » est remplacée (toujours dans l'historique Git, commit f35fec6).
+
+---
+
 # Le Loup : la Grande Évasion (3D)
 
 Jeu d'infiltration et de course-poursuite dans le monde 3D de Blood Wolf (Three.js), jouable dans le navigateur sur ordinateur et téléphone.
